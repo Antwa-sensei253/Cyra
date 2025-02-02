@@ -1,0 +1,8 @@
+asgiref
+Django
+django-cors-headers
+djangorestframework
+psycopg2-binary
+django-oauth-toolkit
+drf_yasg
+rest_framework_simplejwt
