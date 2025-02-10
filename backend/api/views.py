@@ -8,18 +8,10 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from django.contrib.auth import login
+from rest_framework import status
+from .serializers import UserRegistrationSerializer
 
-
-class ProtectedView(APIView):
-    permission_classes = [IsAuthenticated]
-
-    def get(self, request):
-        return Response({"message": "This is a protected endpoint!"})
-    
-User = get_user_model()  # Now this will work
-
-
-from django.contrib.auth import login  # Add this import
+User = get_user_model()
 
 class GoogleLoginView(View):
     def get(self, request):
@@ -66,3 +58,63 @@ class GoogleLoginView(View):
 
         # Redirect to a success page
         return redirect('/')
+    
+class ProtectedView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        return Response({"message": "This is a protected endpoint!"})
+    
+class UserRegistrationView(APIView):
+    def post(self, request):
+        serializer = UserRegistrationSerializer(data=request.data)
+        if serializer.is_valid():
+            serializer.save()
+            return Response({"message": "User registered successfully!"}, status=status.HTTP_201_CREATED)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+class UserDetailView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        user = request.user
+        return Response({
+            "username": user.username,
+            "email": user.email,
+        })
+
+class ResumeCreateView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        # Logic to create a resume
+        return Response({"message": "Resume created successfully!"})
+
+class ResumeDetailView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, resume_id):
+        # Logic to fetch a specific resume
+        return Response({"message": f"Resume {resume_id} details fetched successfully!"})
+
+class ResumeDeleteView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def delete(self, request, resume_id):
+        # Logic to delete a specific resume
+        return Response({"message": f"Resume {resume_id} deleted successfully!"})
+
+class ResumeListView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        # Logic to list all resumes for the user
+        return Response({"message": "List of resumes fetched successfully!"})
+
+class JobMatchView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        # Logic to match a resume with a job
+        return Response({"message": "Job match analysis completed successfully!"})
+

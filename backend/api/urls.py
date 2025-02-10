@@ -1,8 +1,21 @@
 from django.urls import path
-from . import views
-from .views import ProtectedView
+from .views import (
+    UserRegistrationView, UserDetailView, 
+    ResumeCreateView, ResumeDetailView, ResumeDeleteView, ResumeListView,
+    JobMatchView, ProtectedView
+)
+
 urlpatterns = [
-    #path("notes/", views.NoteListCreate.as_view(), name="note-list"),
-    #path("notes/delete/<int:pk>/", views.NoteDelete.as_view(), name="delete-note"),
     path('protected/', ProtectedView.as_view(), name='protected-view'),
+    path('register/', UserRegistrationView.as_view(), name='user-register'),
+    path('user/', UserDetailView.as_view(), name='user-detail'),
+    
+    # Resume Management
+    path('resume/create/', ResumeCreateView.as_view(), name='resume-create'),
+    path('resume/<int:resume_id>/', ResumeDetailView.as_view(), name='resume-detail'),
+    path('resume/<int:resume_id>/delete', ResumeDeleteView.as_view(), name='resume-delete'),
+    path('resumes/', ResumeListView.as_view(), name='resume-list'),
+    
+    # Job Matching
+    path('job-match/', JobMatchView.as_view(), name='job-match'),
 ]
