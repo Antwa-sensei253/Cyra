@@ -48,7 +48,7 @@ AUTHENTICATION_BACKENDS = [
 ]
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': [
-        'rest_framework.authentication.TokenAuthentication',
+        'rest_framework.authentication.TokenAuthentication',  # Must be present
         'rest_framework.authentication.BasicAuthentication',
     ],
     'DEFAULT_PERMISSION_CLASSES': [
@@ -69,6 +69,7 @@ OAUTH2_PROVIDER = {
 
 # Swagger settings
 SWAGGER_SETTINGS = {
+    'DEFAULT_INFO': 'api.urls.openapi_info',
     'SECURITY_DEFINITIONS': {
         'Token': {  # Add this section for token authentication
             'type': 'apiKey',
