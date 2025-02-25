@@ -99,8 +99,28 @@ class UserDetailView(APIView):
         return Response({
             "username": user.username,
             "email": user.email,
+            "first_name": user.first_name,
+            "last_name": user.last_name,
+            "phone": user.phone,
+            "linkedin": user.linkedin,
+            "profile_picture": user.profile_picture.url if user.profile_picture else None,
         })
 
+class UserPasswordResetView(APIView):
+    permission_classes = [AllowAny]
+    def post(self, request):
+        # Logic to send a password reset email
+        return Response({"message": "Password reset email sent successfully!"})
+class UserPasswordResetConfirmView(APIView):
+    permission_classes = [AllowAny]
+    def post(self, request):
+        # Logic to reset the password
+        return Response({"message": "Password reset successfully!"})
+class verifyEmailView(APIView):
+    permission_classes = [AllowAny]
+    def post(self, request):
+        # Logic to verify email
+        return Response({"message": "Email verified successfully!"})
 class ResumeCreateView(APIView):
     permission_classes = [IsAuthenticated]
 
@@ -136,3 +156,9 @@ class JobMatchView(APIView):
         # Logic to match a resume with a job
         return Response({"message": "Job match analysis completed successfully!"})
 
+class ResumeExportView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, resume_id):
+        # Logic to export a resume
+        return Response({"message": f"Resume {resume_id} exported successfully!"})
