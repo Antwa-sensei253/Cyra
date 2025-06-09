@@ -7,89 +7,16 @@ from django.conf import settings
 from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from django.contrib.auth import login
 from rest_framework import status
-from .serializers import UserRegistrationSerializer
+from auth.serializers import UserRegistrationSerializer
+from auth.serializers import LoginSerializer
 from rest_framework.authtoken.models import Token  # Added Token import
 from drf_yasg.utils import swagger_auto_schema
+from django.contrib.auth.views import LoginView
+from django.contrib.auth import authenticate
+
 
 User = get_user_model()
-class GoogleLoginView(View):
-    def get(self, request):
-        code = request.GET.get('code')
-        if not code:
-            return HttpResponseBadRequest("Missing authorization code")
-
-        # Exchange code for token
-        token_url = 'https://oauth2.googleapis.com/token'
-        data = {
-            'code': code,
-            'client_id': settings.GOOGLE_OAUTH2_CLIENT_ID,
-            'client_secret': settings.GOOGLE_OAUTH2_CLIENT_SECRET,
-            'redirect_uri': settings.GOOGLE_OAUTH2_REDIRECT_URI,
-            'grant_type': 'authorization_code',
-        }
-        response = requests.post(token_url, data=data)
-        token_data = response.json()
-
-        if 'access_token' not in token_data:
-            return HttpResponseBadRequest("Failed to obtain access token")
-
-        access_token = token_data['access_token']
-
-        # Fetch user profile
-        profile_url = 'https://www.googleapis.com/oauth2/v1/userinfo'
-        headers = {'Authorization': f'Bearer {access_token}'}
-        profile_response = requests.get(profile_url, headers=headers)
-        profile_data = profile_response.json()
-
-        # Authenticate or create user
-        email = profile_data.get('email')
-        if not email:
-            return HttpResponseBadRequest("No email in profile data")
-
-        user, created = User.objects.get_or_create(email=email)
-        if created:
-            user.username = profile_data.get('name', email)
-            user.set_unusable_password()
-            user.save()
-
-        # Log the user in
-        login(request, user)  # This should now work
-
-        # Redirect to a success page
-        return redirect('/')
-    
-class ProtectedView(APIView):
-    permission_classes = [IsAuthenticated]
-
-    def get(self, request):
-        return Response({"message": "This is a protected endpoint!"})
-    
-class UserRegistrationView(APIView):
-    permission_classes = [AllowAny]
-
-    @swagger_auto_schema(
-        request_body=UserRegistrationSerializer,
-        operation_description="Register a new user account",
-        responses={
-            201: "User created successfully",
-            400: "Invalid input data"
-        }
-    )
-    def post(self, request):
-        serializer = UserRegistrationSerializer(data=request.data)
-        if serializer.is_valid():
-            user = serializer.save()
-            token, created = Token.objects.get_or_create(user=user)
-            return Response(
-                {
-                    "message": "User registered successfully!",
-                    "token": token.key
-                },
-                status=status.HTTP_201_CREATED
-            )
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
     
 class UserDetailView(APIView):
     permission_classes = [IsAuthenticated]
@@ -106,21 +33,6 @@ class UserDetailView(APIView):
             "profile_picture": user.profile_picture.url if user.profile_picture else None,
         })
 
-class UserPasswordResetView(APIView):
-    permission_classes = [AllowAny]
-    def post(self, request):
-        # Logic to send a password reset email
-        return Response({"message": "Password reset email sent successfully!"})
-class UserPasswordResetConfirmView(APIView):
-    permission_classes = [AllowAny]
-    def post(self, request):
-        # Logic to reset the password
-        return Response({"message": "Password reset successfully!"})
-class verifyEmailView(APIView):
-    permission_classes = [AllowAny]
-    def post(self, request):
-        # Logic to verify email
-        return Response({"message": "Email verified successfully!"})
 class ResumeCreateView(APIView):
     permission_classes = [IsAuthenticated]
 
@@ -162,3 +74,34 @@ class ResumeExportView(APIView):
     def get(self, request, resume_id):
         # Logic to export a resume
         return Response({"message": f"Resume {resume_id} exported successfully!"})
+
+
+
+
+
+
+    permission_classes = [AllowAny]
+
+    @swagger_auto_schema(
+        request_body=LoginSerializer,
+        operation_description="User login endpoint",
+        responses={
+            200: "Login successful",
+            400: "Invalid credentials"
+        }
+    )
+    def post(self, request):
+        serializer = LoginSerializer(data=request.data)
+        if serializer.is_valid():
+            username = serializer.validated_data['username']
+            password = serializer.validated_data['password']
+            user = authenticate(request, username=username, password=password)
+            if user is not None:
+                token, created = Token.objects.get_or_create(user=user)
+                return Response({
+                    "message": "Login successful!",
+                    "token": token.key
+                }, status=status.HTTP_200_OK)
+            else:
+                return Response({"error": "Invalid username or password."}, status=status.HTTP_400_BAD_REQUEST)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
