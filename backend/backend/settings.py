@@ -1,12 +1,20 @@
 from pathlib import Path
-from datetime import timedelta
 from dotenv import load_dotenv
 import os
-
-load_dotenv()
+from django.core.exceptions import ImproperlyConfigured
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
+
+# Load environment variables from .env in BASE_DIR
+load_dotenv(os.path.join(BASE_DIR, '.env'))
+
+# Function to get environment variable or raise error if missing
+def get_env_variable(var_name):
+    value = os.getenv(var_name)
+    if not value:
+        raise ImproperlyConfigured(f"Set the {var_name} environment variable in your .env file")
+    return value
 
 # SECURITY WARNING: keep the secret key used in production secret!
 SECRET_KEY = "django-insecure-nma=xi6x2p-crjg^ifqqkapyu1qjd0l=+wn)-rijk_o%$!k3w_"
@@ -35,10 +43,8 @@ INSTALLED_APPS = [
 AUTHENTICATION_BACKENDS = [
     'django.contrib.auth.backends.ModelBackend',
 ]
-
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': [
-        'rest_framework_simplejwt.authentication.JWTAuthentication',
         'rest_framework.authentication.TokenAuthentication',
         'rest_framework.authentication.BasicAuthentication',
     ],
@@ -46,6 +52,7 @@ REST_FRAMEWORK = {
         'rest_framework.permissions.IsAuthenticated',
     ],
 }
+
 
 SPECTACULAR_SETTINGS = {
     'TITLE': 'API',
@@ -64,7 +71,7 @@ SWAGGER_SETTINGS = {
             'type': 'basic',
         },
     },
-    'USE_SESSION_AUTH': False,  # disable session-based CSRF flow in Swagger UI
+    'USE_SESSION_AUTH': False,
 }
 
 MIDDLEWARE = [
@@ -79,12 +86,9 @@ MIDDLEWARE = [
 ]
 
 ##### AI SETTINGS #####
-GROQ_API_KEY = os.environ.get('GROQ_API_KEY')
-GROQ_API_ENDPOINT = os.environ.get('GROQ_API_ENDPOINT', 'https://api.groq.com/openai/v1/chat/completions')
-GROQ_MODEL_NAME = os.environ.get('GROQ_MODEL_NAME', 'llama3-70b-8192')
-
-if not GROQ_API_KEY:
-    raise ImproperlyConfigured("GROQ_API_KEY environment variable is required")
+GROQ_API_KEY = get_env_variable('GROQ_API_KEY')
+GROQ_API_ENDPOINT = os.getenv('GROQ_API_ENDPOINT', 'https://api.groq.com/openai/v1/chat/completions')
+GROQ_MODEL_NAME = os.getenv('GROQ_MODEL_NAME', 'llama-3.3-70b-versatile')
 
 APPEND_SLASH = False
 CORS_ALLOW_ALL_ORIGINS = True
@@ -116,27 +120,19 @@ WSGI_APPLICATION = "backend.wsgi.application"
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.postgresql",
-        "NAME": "postgres",
-        "USER": "postgres",
-        "PASSWORD": "root",
-        "HOST": "127.0.0.1",
-        "PORT": "5432",
+        "NAME": get_env_variable("DB_NAME"),
+        "USER": get_env_variable("DB_USER"),
+        "PASSWORD": get_env_variable("DB_PASSWORD"),
+        "HOST": os.getenv("DB_HOST", "127.0.0.1"),
+        "PORT": os.getenv("DB_PORT", "5432"),
     }
 }
 
 AUTH_PASSWORD_VALIDATORS = [
-    {
-        "NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator",
-    },
-    {
-        "NAME": "django.contrib.auth.password_validation.MinimumLengthValidator",
-    },
-    {
-        "NAME": "django.contrib.auth.password_validation.CommonPasswordValidator",
-    },
-    {
-        "NAME": "django.contrib.auth.password_validation.NumericPasswordValidator",
-    },
+    {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
+    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
+    {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
+    {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
 ]
 
 LANGUAGE_CODE = "en-us"
@@ -148,5 +144,4 @@ STATIC_URL = "static/"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
-CORS_ALLOW_ALL_ORIGINS = True
 CORS_ALLOWS_CREDENTIALS = True

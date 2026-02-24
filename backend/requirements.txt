@@ -11,3 +11,5 @@ drf-yasg==1.21.7
 python-dotenv==1.0.0
 requests==2.31.0
 nltk==3.8.1
+pdfminer.six
+Pillow

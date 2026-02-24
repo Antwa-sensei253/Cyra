@@ -6,7 +6,10 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = User
-        fields = ['username', 'email', 'password']
+        fields = ['email', 'password']
+        
+    # Make email required since we are using it as the username
+    email = serializers.EmailField(required=True)
 
     def validate_email(self, value):
         if User.objects.filter(email=value).exists():
@@ -15,7 +18,7 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
 
     def create(self, validated_data):
         user = User.objects.create_user(
-            username=validated_data['username'],
+            username=validated_data['email'], # Use email as username behind the scenes
             email=validated_data['email'],
             password=validated_data['password']
         )
@@ -24,5 +27,5 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
 
 
 class LoginSerializer(serializers.Serializer):
-    username = serializers.CharField()
+    email = serializers.EmailField()
     password = serializers.CharField(write_only=True)

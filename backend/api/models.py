@@ -1,2 +1,31 @@
 from django.db import models
 from django.contrib.auth.models import User
+
+class Resume(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    name = models.CharField(max_length=255, default="My Resume")  # ✅ NEW
+    file = models.FileField(upload_to='resumes/', null=True, blank=True)
+    content = models.TextField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.user.username} - {self.name}"
+
+class Profile(models.Model):
+    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='profile')
+    name = models.CharField(max_length=255, blank=True)
+    image = models.ImageField(upload_to='profile_images/', null=True, blank=True)
+    educations = models.JSONField(default=list, blank=True)
+
+    def __str__(self):
+        return f"{self.user.username}'s Profile"
+
+# Signal to create a profile automatically when a user is created
+from django.db.models.signals import post_save
+from django.dispatch import receiver
+
+@receiver(post_save, sender=User)
+def create_or_update_user_profile(sender, instance, created, **kwargs):
+    if created:
+        Profile.objects.create(user=instance)
+    instance.profile.save()

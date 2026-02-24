@@ -17,6 +17,7 @@ from .services.job_matcher import JobMatcherService
 from .services.ats_service import ATSService
 from .services.Courses import ds_course, web_course, android_course, ios_course, uiux_course
 from rest_framework.parsers import MultiPartParser, FormParser
+from api.models import Resume
 
 
 class AnalyzeResumeView(APIView):
