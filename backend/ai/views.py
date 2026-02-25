@@ -17,12 +17,15 @@ from .services.job_matcher import JobMatcherService
 from .services.ats_service import ATSService
 from .services.Courses import ds_course, web_course, android_course, ios_course, uiux_course
 from rest_framework.parsers import MultiPartParser, FormParser
-from api.models import Resume
+from api.models import Resume, JobMatchReport
+from rest_framework.throttling import ScopedRateThrottle
 
 
 class AnalyzeResumeView(APIView):
     """View for analyzing resumes with ATS scoring"""
     parser_classes = (MultiPartParser, FormParser)
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'ai_requests'
     
     @swagger_auto_schema(
         operation_description="Analyze a resume for ATS compatibility and scoring",
@@ -191,8 +194,8 @@ class AnalyzeResumeView(APIView):
                     status=status.HTTP_400_BAD_REQUEST
                 )
                 
-            # Check file extension
-            if not resume_file.name.lower().endswith('.pdf'):
+            # Check file extension and content type
+            if not resume_file.name.lower().endswith('.pdf') or resume_file.content_type != 'application/pdf':
                 return Response(
                     {"error": "Only PDF files are supported"},
                     status=status.HTTP_400_BAD_REQUEST
@@ -251,6 +254,8 @@ class AnalyzeResumeView(APIView):
             )
 class CourseRecommendationView(APIView):
     """View for getting course recommendations based on field"""
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'ai_requests'
     
     @swagger_auto_schema(
         operation_description="Get course recommendations for a specific field",
@@ -346,6 +351,9 @@ class CourseRecommendationView(APIView):
             )
 
 class GenerateResumeContentView(APIView):
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'ai_requests'
+
     @swagger_auto_schema(
         operation_description="Generate resume content based on user profile data",
         request_body=openapi.Schema(
@@ -443,6 +451,9 @@ class GenerateResumeContentView(APIView):
             )
 
 class EnhanceContentView(APIView):
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'ai_requests'
+
     @swagger_auto_schema(
         operation_description="Enhance specific resume section content",
         request_body=openapi.Schema(
@@ -484,7 +495,8 @@ class EnhanceContentView(APIView):
         try:
             section_type = request.data.get("section_type")
             original_content = request.data.get("content")
-            
+            resume_id = request.data.get("resume_id") # Optional
+
             if not section_type or not original_content:
                 return Response(
                     {"error": "Section type and content are required"},
@@ -497,6 +509,16 @@ class EnhanceContentView(APIView):
             # Clean the enhanced content
             if 'enhanced' in enhanced_content:
                 enhanced_content['enhanced'] = _strip_noise(enhanced_content['enhanced'])
+                
+                # If resume_id is provided, save the enhanced content into the resume
+                if resume_id and getattr(request, 'user', None) and request.user.is_authenticated:
+                    try:
+                        resume = Resume.objects.get(id=resume_id, user=request.user)
+                        if resume.content:
+                            resume.content = resume.content.replace(original_content, enhanced_content['enhanced'])
+                            resume.save()
+                    except Resume.DoesNotExist:
+                        pass # Ignore gracefully if not found
             
             return Response(enhanced_content, status=status.HTTP_200_OK)
             
@@ -508,6 +530,9 @@ class EnhanceContentView(APIView):
 
 
 class JobMatchAnalysisView(APIView):
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'ai_requests'
+
     @swagger_auto_schema(
         operation_description="Analyze match between resume and job description",
         request_body=openapi.Schema(
@@ -658,6 +683,15 @@ class JobMatchAnalysisView(APIView):
                     {"error": match_analysis["error"]},
                     status=status.HTTP_400_BAD_REQUEST
                 )
+                
+            # Persist the job match report to the database
+            JobMatchReport.objects.create(
+                user=request.user,
+                resume=resume,
+                job_description=job_description,
+                match_score=match_analysis.get('match_score', 0),
+                analysis_data=match_analysis
+            )
             
             return Response(match_analysis, status=status.HTTP_200_OK)
         except Exception as e:
