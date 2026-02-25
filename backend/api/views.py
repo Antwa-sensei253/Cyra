@@ -104,28 +104,6 @@ class ResumeListView(APIView):
         return Response({"resumes": data})
 
 
-class JobMatchView(APIView):
-    permission_classes = [IsAuthenticated]
-
-    def post(self, request):
-        content = request.data.get("content")
-        if not content:
-            return Response({"error": "Resume content is required."}, status=status.HTTP_400_BAD_REQUEST)
-
-        # --- تحليل الريسوم هنا ---
-        analyzed_content = f"Analyzed: {content}"
-
-        resume = Resume.objects.create(
-            user=request.user,
-            name=request.data.get("name", "Analyzed Resume"),
-            content=analyzed_content
-        )
-
-        return Response({
-            "message": "Job match analysis completed and resume saved successfully!",
-            "resume_id": resume.id
-        })
-
 
 class ResumeExportView(APIView):
     permission_classes = [IsAuthenticated]

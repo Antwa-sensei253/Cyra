@@ -1,7 +1,7 @@
 from django.urls import path
 from .views import (
     ResumeCreateView, ResumeDetailView, ResumeDeleteView, ResumeListView,
-    JobMatchView,ResumeExportView, UserProfileView
+    ResumeExportView, UserProfileView
 )
 
 urlpatterns = [
@@ -14,6 +14,4 @@ urlpatterns = [
     path('resume/<int:resume_id>/delete', ResumeDeleteView.as_view(), name='resume-delete'),
     path('resumes/', ResumeListView.as_view(), name='resume-list'),
     path('resume/export/<int:resume_id>/', ResumeExportView.as_view(), name='resume-export'),
-    # Job Matching
-    path('job-match/', JobMatchView.as_view(), name='job-match'),
 ]

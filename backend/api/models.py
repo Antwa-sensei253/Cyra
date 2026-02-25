@@ -16,6 +16,7 @@ class Profile(models.Model):
     name = models.CharField(max_length=255, blank=True)
     image = models.ImageField(upload_to='profile_images/', null=True, blank=True)
     educations = models.JSONField(default=list, blank=True)
+    is_email_verified = models.BooleanField(default=False)
 
     def __str__(self):
         return f"{self.user.username}'s Profile"
