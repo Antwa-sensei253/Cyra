@@ -7,7 +7,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Upload, FileText, CheckCircle, XCircle, AlertTriangle, Copy, ArrowRight, Loader2 } from 'lucide-react';
+import { Upload, FileText, CheckCircle, XCircle, AlertTriangle, Copy, ArrowRight, Loader2, File } from 'lucide-react';
 import { useMutation } from '@tanstack/react-query';
 import { analysisApi } from '@/lib/api-client';
 import { toast } from 'sonner';
@@ -24,11 +24,11 @@ interface AnalysisResult {
 const Analysis = () => {
   const { t } = useLanguage();
   const [analyzed, setAnalyzed] = useState(false);
-  const [resumeText, setResumeText] = useState('');
+  const [resumeFile, setResumeFile] = useState<File | null>(null);
   const [analysisResult, setAnalysisResult] = useState<AnalysisResult | null>(null);
 
   const analyzeMutation = useMutation({
-    mutationFn: (data: { resume_text: string }) => analysisApi.analyzeAts(data),
+    mutationFn: (data: FormData) => analysisApi.analyzeAts(data),
     onSuccess: (data) => {
       setAnalysisResult(data as AnalysisResult);
       // Normally we'd map backend fields to the frontend expected fields here
@@ -42,12 +42,21 @@ const Analysis = () => {
     }
   });
 
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files.length > 0) {
+      setResumeFile(e.target.files[0]);
+    }
+  };
+
   const handleAnalyze = () => {
-    if (!resumeText.trim()) {
-      toast.warning('Please enter some text to analyze.');
+    if (!resumeFile) {
+      toast.warning('Please upload your resume PDF to analyze.');
       return;
     }
-    analyzeMutation.mutate({ resume_text: resumeText });
+    const formData = new FormData();
+    formData.append('resume_file', resumeFile);
+    formData.append('analysis_type', 'enhanced'); // Using enhanced analysis mode as default
+    analyzeMutation.mutate(formData);
   };
 
   const getPriorityColor = (p: string) => {
@@ -66,28 +75,29 @@ const Analysis = () => {
               <CardTitle className="text-base">{t('analysis.upload')}</CardTitle>
             </CardHeader>
             <CardContent>
-              <Tabs defaultValue="paste">
-                <TabsList className="mb-4">
-                  <TabsTrigger value="upload">{t('analysis.uploadPdf')}</TabsTrigger>
-                  <TabsTrigger value="paste">{t('analysis.pasteText')}</TabsTrigger>
-                </TabsList>
-                <TabsContent value="upload">
-                  <div className="flex flex-col items-center justify-center rounded-lg border-2 border-dashed border-border bg-muted/30 p-8">
-                    <Upload className="mb-3 h-8 w-8 text-muted-foreground" />
-                    <p className="mb-1 text-sm font-medium">Drag & drop your resume PDF</p>
-                    <p className="text-xs text-muted-foreground">or click to browse</p>
-                  </div>
-                </TabsContent>
-                <TabsContent value="paste">
-                  <Textarea
-                    placeholder="Paste your resume text here..."
-                    rows={10}
-                    value={resumeText}
-                    onChange={(e) => setResumeText(e.target.value)}
-                  />
-                  <p className="mt-1 text-right text-xs text-muted-foreground">{resumeText.length} characters</p>
-                </TabsContent>
-              </Tabs>
+              <div className="flex flex-col items-center justify-center rounded-lg border-2 border-dashed border-border bg-muted/30 p-8 sm:p-12 relative hover:bg-muted/50 transition-colors">
+                <input
+                  type="file"
+                  accept=".pdf"
+                  onChange={handleFileChange}
+                  className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                  title="Upload PDF Resume"
+                />
+                {!resumeFile ? (
+                  <>
+                    <Upload className="mb-4 h-10 w-10 text-muted-foreground" />
+                    <p className="mb-2 text-base font-semibold">Drag & drop your resume PDF</p>
+                    <p className="text-sm text-muted-foreground">or click to browse your files</p>
+                  </>
+                ) : (
+                  <>
+                    <File className="mb-4 h-10 w-10 text-primary" />
+                    <p className="mb-2 text-base font-semibold text-primary">{resumeFile.name}</p>
+                    <p className="text-sm text-muted-foreground">{(resumeFile.size / 1024 / 1024).toFixed(2)} MB</p>
+                    <p className="mt-4 text-xs text-muted-foreground underline">Click to choose a different file</p>
+                  </>
+                )}
+              </div>
             </CardContent>
           </Card>
 

@@ -16,6 +16,12 @@ class Profile(models.Model):
     name = models.CharField(max_length=255, blank=True)
     image = models.ImageField(upload_to='profile_images/', null=True, blank=True)
     educations = models.JSONField(default=list, blank=True)
+    phone = models.CharField(max_length=50, blank=True)
+    location = models.CharField(max_length=255, blank=True)
+    linkedin = models.URLField(blank=True)
+    website = models.URLField(blank=True)
+    preferences = models.JSONField(default=dict, blank=True)
+    ai_settings = models.JSONField(default=dict, blank=True)
     is_email_verified = models.BooleanField(default=False)
 
     def __str__(self):

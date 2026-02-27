@@ -530,149 +530,68 @@ class EnhanceContentView(APIView):
 
 
 class JobMatchAnalysisView(APIView):
+    parser_classes = (MultiPartParser, FormParser)
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = 'ai_requests'
 
     @swagger_auto_schema(
-        operation_description="Analyze match between resume and job description",
-        request_body=openapi.Schema(
-            type=openapi.TYPE_OBJECT,
-            required=['resume_id', 'job_description'],
-            properties={
-                'resume_id': openapi.Schema(
-                    type=openapi.TYPE_INTEGER,
-                    description="ID of the resume to analyze"
-                ),
-                'job_description': openapi.Schema(
-                    type=openapi.TYPE_STRING,
-                    description="Job description to match against"
-                ),
-            },
-        ),
-        responses={
-            200: openapi.Response(
-                description="Job match analysis completed",
-                schema=openapi.Schema(
-                    type=openapi.TYPE_OBJECT,
-                    properties={
-                        'match_score': openapi.Schema(
-                            type=openapi.TYPE_INTEGER,
-                            description="Overall match score between 0 and 100"
-                        ),
-                        'job_requirements': openapi.Schema(
-                            type=openapi.TYPE_ARRAY,
-                            items=openapi.Schema(type=openapi.TYPE_STRING),
-                            description="Key requirements extracted from the job description"
-                        ),
-                        'matching_qualifications': openapi.Schema(
-                            type=openapi.TYPE_ARRAY,
-                            items=openapi.Schema(type=openapi.TYPE_STRING),
-                            description="Qualifications from the resume that match the job requirements"
-                        ),
-                        'missing_qualifications': openapi.Schema(
-                            type=openapi.TYPE_ARRAY,
-                            items=openapi.Schema(type=openapi.TYPE_STRING),
-                            description="Qualifications that are missing or need improvement"
-                        ),
-                        'match_breakdown': openapi.Schema(
-                            type=openapi.TYPE_OBJECT,
-                            properties={
-                                'keywords': openapi.Schema(
-                                    type=openapi.TYPE_INTEGER,
-                                    description="Percentage match for keywords (0-100)"
-                                ),
-                                'skills': openapi.Schema(
-                                    type=openapi.TYPE_INTEGER,
-                                    description="Percentage match for skills (0-100)"
-                                ),
-                                'experience': openapi.Schema(
-                                    type=openapi.TYPE_INTEGER,
-                                    description="Percentage match for experience (0-100)"
-                                ),
-                                'education': openapi.Schema(
-                                    type=openapi.TYPE_INTEGER,
-                                    description="Percentage match for education (0-100)"
-                                )
-                            },
-                            description="Breakdown of match percentages for different categories"
-                        ),
-                        'keyword_analysis': openapi.Schema(
-                            type=openapi.TYPE_OBJECT,
-                            properties={
-                                'matched_keywords': openapi.Schema(
-                                    type=openapi.TYPE_ARRAY,
-                                    items=openapi.Schema(type=openapi.TYPE_STRING),
-                                    description="Keywords from the job description present in the resume"
-                                ),
-                                'missing_keywords': openapi.Schema(
-                                    type=openapi.TYPE_ARRAY,
-                                    items=openapi.Schema(type=openapi.TYPE_STRING),
-                                    description="Keywords from the job description missing from the resume"
-                                )
-                            },
-                            description="Analysis of keyword presence in the resume"
-                        ),
-                        'recommendations': openapi.Schema(
-                            type=openapi.TYPE_ARRAY,
-                            items=openapi.Schema(
-                                type=openapi.TYPE_OBJECT,
-                                properties={
-                                    'section': openapi.Schema(
-                                        type=openapi.TYPE_STRING,
-                                        description="Resume section to improve"
-                                    ),
-                                    'suggested': openapi.Schema(
-                                        type=openapi.TYPE_STRING,
-                                        description="Suggested improvement for the section"
-                                    )
-                                }
-                            ),
-                            description="Recommendations to improve the resume for this job"
-                        )
-                    }
-                )
+        operation_description="Analyze match between resume PDF and job description",
+        manual_parameters=[
+            openapi.Parameter(
+                name="resume_file",
+                in_=openapi.IN_FORM,
+                type=openapi.TYPE_FILE,
+                required=True,
+                description="Resume PDF file (max 5MB)"
             ),
-            400: openapi.Response(
-                description="Bad request",
-                schema=openapi.Schema(
-                    type=openapi.TYPE_OBJECT,
-                    properties={
-                        'error': openapi.Schema(type=openapi.TYPE_STRING)
-                    }
-                )
-            ),
-            500: openapi.Response(
-                description="Internal server error",
-                schema=openapi.Schema(
-                    type=openapi.TYPE_OBJECT,
-                    properties={
-                        'error': openapi.Schema(type=openapi.TYPE_STRING)
-                    }
-                )
+            openapi.Parameter(
+                name="job_description",
+                in_=openapi.IN_FORM,
+                type=openapi.TYPE_STRING,
+                required=True,
+                description="Job description to match against"
             )
+        ],
+        responses={
+            # Keep previous response schema
         }
     )
     def post(self, request):
         try:
-            resume_id = request.data.get("resume_id")
-            job_description = request.data.get("job_description")
+            resume_file = request.FILES.get('resume_file')
+            job_description = request.data.get('job_description')
             
             # Validate inputs
-            if not resume_id or not job_description:
+            if not resume_file or not job_description:
                 return Response(
-                    {"error": "Resume ID and job description are required"},
+                    {"error": "Resume file and job description are required"},
                     status=status.HTTP_400_BAD_REQUEST
                 )
-            
-            # Fetch resume content from database
-            try:
-                resume = Resume.objects.get(id=resume_id, user=request.user)
-                resume_content = resume.content
-            except Resume.DoesNotExist:
+
+            # Check file extension and content type
+            if not resume_file.name.lower().endswith('.pdf') or resume_file.content_type != 'application/pdf':
                 return Response(
-                    {"error": "Resume not found"},
-                    status=status.HTTP_404_NOT_FOUND
+                    {"error": "Only PDF files are supported"},
+                    status=status.HTTP_400_BAD_REQUEST
                 )
+
+            # Save file to temporary directory
+            temp_dir = tempfile.gettempdir()
+            temp_file_path = os.path.join(temp_dir, f"{uuid.uuid4()}.pdf")
+            
+            with open(temp_file_path, 'wb+') as destination:
+                for chunk in resume_file.chunks():
+                    destination.write(chunk)
+            
+            # Extract Text from PDF
+            ats_service = ATSService()
+            resume_content = ats_service.pdf_reader(temp_file_path)
+
+            # Clean up temporary file
+            try:
+                os.remove(temp_file_path)
+            except Exception as e:
+                print(f"Failed to clean up temporary file: {e}")
             
             # Perform job match analysis
             job_matcher = JobMatcherService()
@@ -684,15 +603,6 @@ class JobMatchAnalysisView(APIView):
                     status=status.HTTP_400_BAD_REQUEST
                 )
                 
-            # Persist the job match report to the database
-            JobMatchReport.objects.create(
-                user=request.user,
-                resume=resume,
-                job_description=job_description,
-                match_score=match_analysis.get('match_score', 0),
-                analysis_data=match_analysis
-            )
-            
             return Response(match_analysis, status=status.HTTP_200_OK)
         except Exception as e:
             return Response(

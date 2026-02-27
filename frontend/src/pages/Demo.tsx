@@ -28,27 +28,6 @@ const Demo = () => {
           </Button>
         </div>
 
-        {/* Stats */}
-        <div className="mb-10 grid gap-4 sm:grid-cols-3">
-          {[
-            { icon: FileText, label: 'Total Resumes', value: '3' },
-            { icon: Target, label: 'Avg ATS Score', value: '78%' },
-            { icon: TrendingUp, label: 'Optimized', value: '1' },
-          ].map((stat) => (
-            <Card key={stat.label}>
-              <CardContent className="flex items-center gap-4 p-5">
-                <div className="flex h-10 w-10 items-center justify-center rounded-lg gradient-bg">
-                  <stat.icon className="h-5 w-5 text-primary-foreground" />
-                </div>
-                <div>
-                  <p className="text-2xl font-bold">{stat.value}</p>
-                  <p className="text-xs text-muted-foreground">{stat.label}</p>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-
         {/* Resume Cards */}
         <h2 className="mb-4 text-lg font-semibold">Sample Resumes</h2>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

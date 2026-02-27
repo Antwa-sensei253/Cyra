@@ -8,7 +8,8 @@ from .views import (
     RequestPasswordResetView,
     ResetPasswordConfirmView,
     RequestEmailVerificationView,
-    VerifyEmailView
+    VerifyEmailView,
+    ChangePasswordView
 )
 
 urlpatterns = [
@@ -21,4 +22,5 @@ urlpatterns = [
     path('password-reset/confirm/', ResetPasswordConfirmView.as_view(), name='password_reset_confirm'),
     path('email-verify/', RequestEmailVerificationView.as_view(), name='email_verify'),
     path('email-verify/confirm/', VerifyEmailView.as_view(), name='email_verify_confirm'),
+    path('password-change/', ChangePasswordView.as_view(), name='password_change'),
 ]

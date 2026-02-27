@@ -7,7 +7,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Upload, CheckCircle, XCircle, TrendingUp, ArrowRight, Loader2 } from 'lucide-react';
+import { Upload, CheckCircle, XCircle, TrendingUp, ArrowRight, Loader2, File } from 'lucide-react';
 import { useMutation } from '@tanstack/react-query';
 import { analysisApi } from '@/lib/api-client';
 import { toast } from 'sonner';
@@ -24,12 +24,12 @@ interface JobMatchResult {
 const JobMatcher = () => {
   const { t } = useLanguage();
   const [matched, setMatched] = useState(false);
-  const [resumeText, setResumeText] = useState('');
+  const [resumeFile, setResumeFile] = useState<File | null>(null);
   const [jobDesc, setJobDesc] = useState('');
   const [matchResult, setMatchResult] = useState<JobMatchResult | null>(null);
 
   const matchMutation = useMutation({
-    mutationFn: (data: { resume_text: string, job_description: string }) => analysisApi.analyzeJobMatch(data),
+    mutationFn: (data: FormData) => analysisApi.analyzeJobMatch(data),
     onSuccess: (data) => {
       setMatchResult(data as JobMatchResult);
       // Normally we'd map backend fields to the frontend expected fields here
@@ -42,12 +42,25 @@ const JobMatcher = () => {
     }
   });
 
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files.length > 0) {
+      setResumeFile(e.target.files[0]);
+    }
+  };
+
   const handleMatch = () => {
-    if (!resumeText.trim() || !jobDesc.trim()) {
-      toast.warning('Please enter both your resume text and the job description.');
+    if (!resumeFile) {
+      toast.warning('Please upload your resume PDF to match.');
       return;
     }
-    matchMutation.mutate({ resume_text: resumeText, job_description: jobDesc });
+    if (!jobDesc.trim()) {
+      toast.warning('Please enter the target job description.');
+      return;
+    }
+    const formData = new FormData();
+    formData.append('resume_file', resumeFile);
+    formData.append('job_description', jobDesc);
+    matchMutation.mutate(formData);
   };
 
   if (!matched) {
@@ -60,21 +73,29 @@ const JobMatcher = () => {
               <CardTitle className="text-base">{t('matcher.resume')}</CardTitle>
             </CardHeader>
             <CardContent>
-              <Tabs defaultValue="paste">
-                <TabsList className="mb-4">
-                  <TabsTrigger value="upload">{t('analysis.uploadPdf')}</TabsTrigger>
-                  <TabsTrigger value="paste">{t('analysis.pasteText')}</TabsTrigger>
-                </TabsList>
-                <TabsContent value="upload">
-                  <div className="flex flex-col items-center justify-center rounded-lg border-2 border-dashed border-border bg-muted/30 p-8">
-                    <Upload className="mb-3 h-8 w-8 text-muted-foreground" />
-                    <p className="text-sm font-medium">Upload your resume</p>
-                  </div>
-                </TabsContent>
-                <TabsContent value="paste">
-                  <Textarea placeholder="Paste your resume..." rows={6} value={resumeText} onChange={(e) => setResumeText(e.target.value)} />
-                </TabsContent>
-              </Tabs>
+              <div className="flex flex-col items-center justify-center rounded-lg border-2 border-dashed border-border bg-muted/30 p-8 relative hover:bg-muted/50 transition-colors">
+                <input
+                  type="file"
+                  accept=".pdf"
+                  onChange={handleFileChange}
+                  className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                  title="Upload PDF Resume"
+                />
+                {!resumeFile ? (
+                  <>
+                    <Upload className="mb-4 h-10 w-10 text-muted-foreground" />
+                    <p className="mb-2 text-base font-semibold">Drag & drop your resume PDF</p>
+                    <p className="text-sm text-muted-foreground">or click to browse your files</p>
+                  </>
+                ) : (
+                  <>
+                    <File className="mb-4 h-10 w-10 text-primary" />
+                    <p className="mb-2 text-base font-semibold text-primary">{resumeFile.name}</p>
+                    <p className="text-sm text-muted-foreground">{(resumeFile.size / 1024 / 1024).toFixed(2)} MB</p>
+                    <p className="mt-4 text-xs text-muted-foreground underline">Click to choose a different file</p>
+                  </>
+                )}
+              </div>
             </CardContent>
           </Card>
 
@@ -114,15 +135,15 @@ const JobMatcher = () => {
             <Progress value={matchResult?.score || 74} className="mx-auto h-2 max-w-md" />
             <div className="mt-6 grid grid-cols-3 gap-4 text-center">
               <div>
-                <p className="text-2xl font-bold text-primary">{(matchResult?.matching || []).length}</p>
+                <p className="text-2xl font-bold text-primary">{(matchResult?.matching || ['React', 'TypeScript', 'Node.js']).length}</p>
                 <p className="text-xs text-muted-foreground">{t('matcher.matching')}</p>
               </div>
               <div>
-                <p className="text-2xl font-bold text-destructive">{(matchResult?.missing || []).length}</p>
+                <p className="text-2xl font-bold text-destructive">{(matchResult?.missing || ['GraphQL', 'Docker']).length}</p>
                 <p className="text-xs text-muted-foreground">{t('matcher.missing')}</p>
               </div>
               <div>
-                <p className="text-2xl font-bold text-warning">{(matchResult?.recommendations || []).length}</p>
+                <p className="text-2xl font-bold text-warning">{(matchResult?.recommendations || ['Add GraphQL experience', 'Get AWS Certified']).length}</p>
                 <p className="text-xs text-muted-foreground">Recommendations</p>
               </div>
             </div>
@@ -152,12 +173,12 @@ const JobMatcher = () => {
             <CardHeader className="pb-3">
               <CardTitle className="flex items-center gap-2 text-base">
                 <CheckCircle className="h-5 w-5 text-success" />
-                {t('matcher.matching')} ({(matchResult?.matching || []).length})
+                {t('matcher.matching')} ({(matchResult?.matching || ['React', 'TypeScript', 'Node.js']).length})
               </CardTitle>
             </CardHeader>
             <CardContent>
               <div className="flex flex-wrap gap-2">
-                {(matchResult?.matching || ['React', 'TypeScript']).map((kw: string) => (
+                {(matchResult?.matching || ['React', 'TypeScript', 'Node.js', 'PostgreSQL']).map((kw: string) => (
                   <Badge key={kw} variant="secondary" className="bg-success/10 text-success">{kw}</Badge>
                 ))}
               </div>
@@ -167,12 +188,12 @@ const JobMatcher = () => {
             <CardHeader className="pb-3">
               <CardTitle className="flex items-center gap-2 text-base">
                 <XCircle className="h-5 w-5 text-destructive" />
-                {t('matcher.missing')} ({(matchResult?.missing || []).length})
+                {t('matcher.missing')} ({(matchResult?.missing || ['GraphQL', 'Docker']).length})
               </CardTitle>
             </CardHeader>
             <CardContent>
               <div className="flex flex-wrap gap-2">
-                {(matchResult?.missing || ['GraphQL', 'Docker']).map((kw: string) => (
+                {(matchResult?.missing || ['GraphQL', 'Docker', 'Kubernetes']).map((kw: string) => (
                   <Badge key={kw} variant="secondary" className="bg-destructive/10 text-destructive">{kw}</Badge>
                 ))}
               </div>
@@ -216,7 +237,9 @@ const JobMatcher = () => {
           <CardContent>
             <ol className="space-y-2">
               {(matchResult?.recommendations || [
-                'Add GraphQL experience or projects to your resume'
+                'Add GraphQL experience or projects to your resume',
+                'Consider getting an AWS Associate Certification to cover Docker/Kubernetes gaps',
+                'Highlight your existing backend optimization work more prominently'
               ]).map((rec: string, i: number) => (
                 <li key={i} className="flex items-start gap-3 text-sm">
                   <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">

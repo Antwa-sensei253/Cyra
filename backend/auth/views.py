@@ -20,7 +20,8 @@ from auth.serializers import (
     RequestPasswordResetSerializer,
     ResetPasswordConfirmSerializer,
     RequestEmailVerificationSerializer,
-    VerifyEmailSerializer
+    VerifyEmailSerializer,
+    ChangePasswordSerializer
 )
 
 User = get_user_model()
@@ -35,6 +36,15 @@ class UserDetailView(APIView):
         return Response({
             "email": user.email,
         })
+
+    @swagger_auto_schema(
+        operation_description="Delete current user account",
+        responses={200: "User deleted successfully", 401: "Unauthorized"},
+    )
+    def delete(self, request):
+        user = request.user
+        user.delete()
+        return Response({"message": "User account permanently deleted."}, status=status.HTTP_200_OK)
 
 
 class ProtectedView(APIView):
@@ -257,4 +267,24 @@ class VerifyEmailView(APIView):
                 return Response({"error": "User profile not found."}, status=status.HTTP_400_BAD_REQUEST)
             else:
                 return Response({"error": "Invalid verification link."}, status=status.HTTP_400_BAD_REQUEST)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+class ChangePasswordView(APIView):
+    authentication_classes = [ExpiringTokenAuthentication]
+    permission_classes = [IsAuthenticated]
+
+    @swagger_auto_schema(
+        request_body=ChangePasswordSerializer,
+        responses={200: "Password changed successfully", 400: "Invalid old password or data"},
+    )
+    def post(self, request):
+        serializer = ChangePasswordSerializer(data=request.data)
+        if serializer.is_valid():
+            user = request.user
+            if not user.check_password(serializer.validated_data['old_password']):
+                return Response({"old_password": ["Wrong password."]}, status=status.HTTP_400_BAD_REQUEST)
+            
+            user.set_password(serializer.validated_data['new_password'])
+            user.save()
+            return Response({"message": "Password updated successfully."}, status=status.HTTP_200_OK)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)

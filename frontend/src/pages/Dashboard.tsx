@@ -114,16 +114,19 @@ const Dashboard = () => {
                       </p>
                     </div>
                   </div>
-                  <button
-                    onClick={() => {
-                      if (window.confirm("Are you sure you want to delete this resume?")) {
-                        deleteResumeMutation.mutate(resume.id);
-                      }
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      deleteResumeMutation.mutate(resume.id);
                     }}
-                    className="opacity-0 transition-opacity group-hover:opacity-100 p-1"
+                    className="h-8 w-8 p-0 text-muted-foreground hover:bg-destructive hover:text-destructive-foreground"
+                    disabled={deleteResumeMutation.isPending}
                   >
-                    <Trash2 className="h-4 w-4 text-muted-foreground hover:text-destructive" />
-                  </button>
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
                 </div>
               </CardHeader>
               <CardContent className="space-y-3">

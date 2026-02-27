@@ -7,10 +7,33 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
-import { Trash2, FileText, Download, KeyRound, UserX } from 'lucide-react';
+import { Trash2, FileText, Download, KeyRound, UserX, ExternalLink } from 'lucide-react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { resumeApi, profileApi, authApi } from '@/lib/api-client';
+import { toast } from 'sonner';
+import { Link, useNavigate } from 'react-router-dom';
+import { AxiosError } from 'axios';
+import { useEffect } from 'react';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+  DialogFooter,
+} from "@/components/ui/dialog"
 
 const Profile = () => {
   const { t } = useLanguage();
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+
+  const { data: profileData } = useQuery({
+    queryKey: ['profile'],
+    queryFn: profileApi.get,
+  });
+
   const [profile, setProfile] = useState({
     name: 'John Doe',
     email: 'john@example.com',
@@ -27,10 +50,140 @@ const Profile = () => {
   const [aiKeywords, setAiKeywords] = useState(true);
   const [aiSuggest, setAiSuggest] = useState(false);
 
-  const savedResumes = [
-    { name: 'Software Engineer Resume', updated: '2 hours ago', score: 92 },
-    { name: 'Product Manager CV', updated: '1 day ago', score: 78 },
-  ];
+  useEffect(() => {
+    if (profileData) {
+      setProfile({
+        name: profileData.name || '',
+        email: profileData.email || '',
+        phone: profileData.phone || '',
+        location: profileData.location || '',
+        linkedin: profileData.linkedin || '',
+        website: profileData.website || '',
+      });
+      if (profileData.preferences) {
+        setJobTitle(profileData.preferences.jobTitle || '');
+        setSalary(profileData.preferences.salary || '');
+        setRemote(profileData.preferences.remote !== false);
+        setIndustries(profileData.preferences.industries || []);
+      }
+      if (profileData.ai_settings) {
+        setAiPhrasing(profileData.ai_settings.aiPhrasing !== false);
+        setAiKeywords(profileData.ai_settings.aiKeywords !== false);
+        setAiSuggest(profileData.ai_settings.aiSuggest !== false);
+      }
+    }
+  }, [profileData]);
+
+  // Change Password State
+  const [isPasswordDialogOpen, setIsPasswordDialogOpen] = useState(false);
+  const [oldPassword, setOldPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+
+  const changePasswordMutation = useMutation({
+    mutationFn: (data: Record<string, string>) => authApi.changePassword(data),
+    onSuccess: () => {
+      toast.success('Password changed successfully');
+      setIsPasswordDialogOpen(false);
+      setOldPassword('');
+      setNewPassword('');
+    },
+    onError: (error: unknown) => {
+      const axiosError = error as AxiosError<{ old_password?: string[]; new_password?: string[] }>;
+      const msg = axiosError.response?.data?.old_password?.[0] || axiosError.response?.data?.new_password?.[0] || 'Failed to change password';
+      toast.error(msg);
+    }
+  });
+
+  const handleChangePassword = () => {
+    if (!oldPassword || !newPassword) {
+      toast.error('Both fields are required');
+      return;
+    }
+    if (newPassword.length < 8) {
+      toast.error('New password must be at least 8 characters');
+      return;
+    }
+    changePasswordMutation.mutate({
+      old_password: oldPassword,
+      new_password: newPassword
+    });
+  };
+
+  const { data: resumeData, isLoading: isResumesLoading } = useQuery({
+    queryKey: ['resumes'],
+    queryFn: resumeApi.getAll,
+  });
+
+  const savedResumes = Array.isArray(resumeData) ? resumeData : (resumeData?.resumes || resumeData?.results || []);
+
+  const deleteResumeMutation = useMutation({
+    mutationFn: (id: string | number) => resumeApi.delete(id),
+    onSuccess: () => {
+      toast.success('Resume deleted successfully');
+      queryClient.invalidateQueries({ queryKey: ['resumes'] });
+    },
+    onError: () => toast.error('Failed to delete resume')
+  });
+
+  const deleteAccountMutation = useMutation({
+    mutationFn: () => authApi.deleteAccount(),
+    onSuccess: () => {
+      toast.success('Account deleted successfully');
+      localStorage.removeItem('token');
+      navigate('/login');
+    },
+    onError: () => toast.error('Failed to delete account')
+  });
+
+  const saveProfileMutation = useMutation({
+    mutationFn: (data: Record<string, unknown>) => profileApi.update(data),
+    onSuccess: () => {
+      toast.success('Profile saved successfully');
+      queryClient.invalidateQueries({ queryKey: ['profile'] });
+    },
+    onError: () => toast.error('Failed to save profile')
+  });
+
+  const handleDeleteAccount = () => {
+    deleteAccountMutation.mutate();
+  };
+
+  const handleSaveProfile = () => {
+    saveProfileMutation.mutate({
+      name: profile.name,
+      phone: profile.phone,
+      location: profile.location,
+      linkedin: profile.linkedin,
+      website: profile.website,
+      preferences: { jobTitle, salary, remote, industries },
+      ai_settings: { aiPhrasing, aiKeywords, aiSuggest }
+    });
+  };
+
+  const handleExportData = () => {
+    try {
+      const exportObject = {
+        profile,
+        preferences: { jobTitle, salary, remote, industries },
+        aiSettings: { aiPhrasing, aiKeywords, aiSuggest },
+        resumes: savedResumes
+      };
+
+      const blob = new Blob([JSON.stringify(exportObject, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const downloadAnchorNode = document.createElement('a');
+      downloadAnchorNode.href = url;
+      downloadAnchorNode.download = "cyra_user_data_export.json";
+      document.body.appendChild(downloadAnchorNode);
+      downloadAnchorNode.click();
+      document.body.removeChild(downloadAnchorNode);
+      setTimeout(() => URL.revokeObjectURL(url), 100);
+
+      toast.success("User Data exported successfully!");
+    } catch (e) {
+      toast.error("Failed to export your data");
+    }
+  };
 
   return (
     <div className="container py-8">
@@ -131,23 +284,39 @@ const Profile = () => {
               <CardTitle className="text-base">{t('profile.savedResumes')}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
-              {savedResumes.map((r, i) => (
-                <div key={i} className="flex items-center justify-between rounded-lg border border-border p-3">
-                  <div className="flex items-center gap-2">
-                    <FileText className="h-4 w-4 text-primary" />
-                    <div>
-                      <p className="text-sm font-medium">{r.name}</p>
-                      <p className="text-xs text-muted-foreground">{r.updated}</p>
+              {isResumesLoading ? (
+                <p className="text-sm text-muted-foreground p-3">Loading resumes...</p>
+              ) : savedResumes.length === 0 ? (
+                <p className="text-sm text-muted-foreground p-3">No resumes created yet.</p>
+              ) : (
+                savedResumes.map((r: { id: number | string; name: string; created_at: string }) => (
+                  <div key={r.id} className="flex items-center justify-between rounded-lg border border-border p-3">
+                    <div className="flex items-center gap-2">
+                      <FileText className="h-4 w-4 text-primary" />
+                      <div>
+                        <p className="text-sm font-medium">{r.name || 'Untitled Resume'}</p>
+                        <p className="text-xs text-muted-foreground">ID: {r.id} · {new Date(r.created_at).toLocaleDateString()}</p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Button asChild variant="ghost" size="sm" className="h-8 w-8 p-0">
+                        <Link to={`/dashboard/resume-builder/${r.id}`}>
+                          <ExternalLink className="h-4 w-4 text-muted-foreground hover:text-primary" />
+                        </Link>
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-8 w-8 p-0 text-destructive hover:bg-destructive hover:text-destructive-foreground"
+                        onClick={() => deleteResumeMutation.mutate(r.id)}
+                        disabled={deleteResumeMutation.isPending}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
                     </div>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <Badge variant="secondary" className="text-xs">{r.score}%</Badge>
-                    <button className="text-muted-foreground hover:text-destructive">
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                </div>
-              ))}
+                ))
+              )}
             </CardContent>
           </Card>
 
@@ -157,25 +326,97 @@ const Profile = () => {
               <CardTitle className="text-base">{t('profile.account')}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-2">
-              <Button variant="outline" className="w-full justify-start gap-2">
+              <Button variant="outline" className="w-full justify-start gap-2" onClick={handleExportData}>
                 <Download className="h-4 w-4" />
                 {t('profile.exportData')}
               </Button>
-              <Button variant="outline" className="w-full justify-start gap-2">
-                <KeyRound className="h-4 w-4" />
-                {t('profile.changePassword')}
-              </Button>
-              <Button variant="outline" className="w-full justify-start gap-2 text-destructive hover:bg-destructive hover:text-destructive-foreground">
-                <UserX className="h-4 w-4" />
-                {t('profile.deleteAccount')}
-              </Button>
+              <Dialog open={isPasswordDialogOpen} onOpenChange={setIsPasswordDialogOpen}>
+                <DialogTrigger asChild>
+                  <Button variant="outline" className="w-full justify-start gap-2">
+                    <KeyRound className="h-4 w-4" />
+                    {t('profile.changePassword')}
+                  </Button>
+                </DialogTrigger>
+                <DialogContent>
+                  <DialogHeader>
+                    <DialogTitle>Change Password</DialogTitle>
+                    <DialogDescription>
+                      Enter your current password and a new secure password.
+                    </DialogDescription>
+                  </DialogHeader>
+                  <div className="space-y-4 py-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="old_password">Current Password</Label>
+                      <Input
+                        id="old_password"
+                        type="password"
+                        value={oldPassword}
+                        onChange={(e) => setOldPassword(e.target.value)}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="new_password">New Password</Label>
+                      <Input
+                        id="new_password"
+                        type="password"
+                        value={newPassword}
+                        onChange={(e) => setNewPassword(e.target.value)}
+                      />
+                    </div>
+                  </div>
+                  <DialogFooter>
+                    <Button
+                      type="button"
+                      onClick={handleChangePassword}
+                      disabled={changePasswordMutation.isPending}
+                    >
+                      {changePasswordMutation.isPending ? 'Updating...' : 'Update Password'}
+                    </Button>
+                  </DialogFooter>
+                </DialogContent>
+              </Dialog>
+
+              <Dialog>
+                <DialogTrigger asChild>
+                  <Button variant="outline" className="w-full justify-start gap-2 text-destructive hover:bg-destructive hover:text-destructive-foreground">
+                    <UserX className="h-4 w-4" />
+                    {t('profile.deleteAccount')}
+                  </Button>
+                </DialogTrigger>
+                <DialogContent>
+                  <DialogHeader>
+                    <DialogTitle>Delete Account</DialogTitle>
+                    <DialogDescription>
+                      This action cannot be undone. This will permanently delete your account
+                      and remove your data from our servers.
+                    </DialogDescription>
+                  </DialogHeader>
+                  <DialogFooter>
+                    <Button
+                      variant="destructive"
+                      type="button"
+                      onClick={handleDeleteAccount}
+                      disabled={deleteAccountMutation.isPending}
+                    >
+                      {deleteAccountMutation.isPending ? 'Deleting...' : 'Confirm Deletion'}
+                    </Button>
+                  </DialogFooter>
+                </DialogContent>
+              </Dialog>
             </CardContent>
           </Card>
         </div>
       </div>
 
       <div className="mt-8">
-        <Button size="lg" className="w-full sm:w-auto">{t('profile.save')}</Button>
+        <Button
+          size="lg"
+          className="w-full sm:w-auto"
+          onClick={handleSaveProfile}
+          disabled={saveProfileMutation.isPending}
+        >
+          {saveProfileMutation.isPending ? 'Saving...' : t('profile.save')}
+        </Button>
       </div>
     </div>
   );

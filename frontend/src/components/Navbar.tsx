@@ -43,7 +43,7 @@ export function Navbar({ variant = 'landing' }: NavbarProps) {
             <span className="gradient-text">CYRA</span>
           </Link>
           <nav className="hidden items-center gap-6 md:flex">
-            <Link to="/#features" className="text-sm text-muted-foreground transition-colors hover:text-foreground">
+            <Link to="/features" className="text-sm text-muted-foreground transition-colors hover:text-foreground">
               {t('nav.features')}
             </Link>
             <Link to="/demo" className="text-sm text-muted-foreground transition-colors hover:text-foreground">
@@ -61,7 +61,7 @@ export function Navbar({ variant = 'landing' }: NavbarProps) {
         {mobileOpen && (
           <div className="border-t border-border bg-card p-4 md:hidden">
             <nav className="flex flex-col gap-3">
-              <Link to="/#features" className="text-sm text-muted-foreground" onClick={() => setMobileOpen(false)}>
+              <Link to="/features" className="text-sm text-muted-foreground" onClick={() => setMobileOpen(false)}>
                 {t('nav.features')}
               </Link>
               <Link to="/demo" className="text-sm text-muted-foreground" onClick={() => setMobileOpen(false)}>

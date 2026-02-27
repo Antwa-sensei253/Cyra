@@ -13,7 +13,8 @@ export default function Register() {
     const [loading, setLoading] = useState(false);
     const [formData, setFormData] = useState({
         email: '',
-        password: ''
+        password: '',
+        confirmPassword: ''
     });
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -22,10 +23,20 @@ export default function Register() {
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+
+        if (formData.password !== formData.confirmPassword) {
+            toast.error("Passwords do not match!");
+            return;
+        }
+
         setLoading(true);
 
         try {
-            const response = await authApi.register(formData as Record<string, unknown>);
+            const payload = {
+                email: formData.email,
+                password: formData.password
+            };
+            const response = await authApi.register(payload);
             localStorage.setItem('token', response.token);
             toast.success('Registration successful!');
             navigate('/dashboard', { replace: true });
@@ -76,6 +87,23 @@ export default function Register() {
                                     value={formData.password}
                                     onChange={handleChange}
                                     required
+                                    minLength={8}
+                                />
+                            </div>
+                        </div>
+                        <div className="space-y-2">
+                            <div className="relative">
+                                <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                                <Input
+                                    id="confirmPassword"
+                                    name="confirmPassword"
+                                    type="password"
+                                    placeholder="Confirm password"
+                                    className="pl-9"
+                                    value={formData.confirmPassword}
+                                    onChange={handleChange}
+                                    required
+                                    minLength={8}
                                 />
                             </div>
                         </div>
