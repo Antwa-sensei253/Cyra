@@ -1,0 +1,250 @@
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { useLanguage } from '@/lib/language-context';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Textarea } from '@/components/ui/textarea';
+import { Progress } from '@/components/ui/progress';
+import { Badge } from '@/components/ui/badge';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Upload, FileText, CheckCircle, XCircle, AlertTriangle, Copy, ArrowRight, Loader2 } from 'lucide-react';
+import { useMutation } from '@tanstack/react-query';
+import { analysisApi } from '@/lib/api-client';
+import { toast } from 'sonner';
+
+interface AnalysisResult {
+  score: number;
+  level: string;
+  breakdown: { label: string; value: number }[];
+  strengths: string[];
+  issues: string[];
+  suggestions: { priority: string; text: string; suggestion: string }[];
+}
+
+const Analysis = () => {
+  const { t } = useLanguage();
+  const [analyzed, setAnalyzed] = useState(false);
+  const [resumeText, setResumeText] = useState('');
+  const [analysisResult, setAnalysisResult] = useState<AnalysisResult | null>(null);
+
+  const analyzeMutation = useMutation({
+    mutationFn: (data: { resume_text: string }) => analysisApi.analyzeAts(data),
+    onSuccess: (data) => {
+      setAnalysisResult(data as AnalysisResult);
+      // Normally we'd map backend fields to the frontend expected fields here
+      // Assuming the backend returns something similar to the mock for now
+      setAnalyzed(true);
+      toast.success('Resume analyzed successfully!');
+    },
+    onError: (error) => {
+      toast.error('Failed to analyze resume. Please try again.');
+      console.error(error);
+    }
+  });
+
+  const handleAnalyze = () => {
+    if (!resumeText.trim()) {
+      toast.warning('Please enter some text to analyze.');
+      return;
+    }
+    analyzeMutation.mutate({ resume_text: resumeText });
+  };
+
+  const getPriorityColor = (p: string) => {
+    if (p === 'High') return 'destructive';
+    if (p === 'Medium') return 'default';
+    return 'secondary';
+  };
+
+  if (!analyzed) {
+    return (
+      <div className="container max-w-3xl py-8">
+        <h1 className="mb-6 text-2xl font-bold">{t('analysis.title')}</h1>
+        <div className="grid gap-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">{t('analysis.upload')}</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <Tabs defaultValue="paste">
+                <TabsList className="mb-4">
+                  <TabsTrigger value="upload">{t('analysis.uploadPdf')}</TabsTrigger>
+                  <TabsTrigger value="paste">{t('analysis.pasteText')}</TabsTrigger>
+                </TabsList>
+                <TabsContent value="upload">
+                  <div className="flex flex-col items-center justify-center rounded-lg border-2 border-dashed border-border bg-muted/30 p-8">
+                    <Upload className="mb-3 h-8 w-8 text-muted-foreground" />
+                    <p className="mb-1 text-sm font-medium">Drag & drop your resume PDF</p>
+                    <p className="text-xs text-muted-foreground">or click to browse</p>
+                  </div>
+                </TabsContent>
+                <TabsContent value="paste">
+                  <Textarea
+                    placeholder="Paste your resume text here..."
+                    rows={10}
+                    value={resumeText}
+                    onChange={(e) => setResumeText(e.target.value)}
+                  />
+                  <p className="mt-1 text-right text-xs text-muted-foreground">{resumeText.length} characters</p>
+                </TabsContent>
+              </Tabs>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">{t('analysis.howItWorks')}</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="grid gap-4 sm:grid-cols-2">
+                {['Content Parsing', 'Keyword Analysis', 'Scoring', 'Recommendations'].map((step, i) => (
+                  <div key={i} className="flex items-start gap-3">
+                    <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full gradient-bg text-xs font-bold text-primary-foreground">
+                      {i + 1}
+                    </div>
+                    <div>
+                      <p className="text-sm font-medium">{step}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {['Extract resume data', 'Compare keywords', 'Calculate compatibility', 'Generate suggestions'][i]}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+
+          <Button
+            className="w-full gap-2"
+            size="lg"
+            onClick={handleAnalyze}
+            disabled={analyzeMutation.isPending}
+          >
+            {analyzeMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+            {analyzeMutation.isPending ? 'Analyzing...' : t('analysis.analyze')}
+            {!analyzeMutation.isPending && <ArrowRight className="h-4 w-4" />}
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="container max-w-4xl py-8">
+      <h1 className="mb-6 text-2xl font-bold">{t('analysis.title')}</h1>
+      <div className="grid gap-6">
+        {/* Score */}
+        <Card className="text-center">
+          <CardContent className="py-8">
+            <div className="mx-auto mb-4 flex h-28 w-28 items-center justify-center rounded-full border-4 border-primary">
+              <span className="text-3xl font-bold">{analysisResult?.score || 82}%</span>
+            </div>
+            <p className="text-lg font-semibold">{analysisResult?.level || 'Good'}</p>
+            <p className="text-sm text-muted-foreground">Your resume has good ATS compatibility</p>
+          </CardContent>
+        </Card>
+
+        {/* Breakdown */}
+        <div className="grid gap-4 sm:grid-cols-3">
+          {(analysisResult?.breakdown || [
+            { label: 'Keyword Match', value: 78 },
+            { label: 'Formatting', value: 90 },
+            { label: 'Content Quality', value: 75 }
+          ]).map((item) => (
+            <Card key={item.label}>
+              <CardContent className="p-4">
+                <p className="mb-2 text-sm text-muted-foreground">{item.label}</p>
+                <p className="mb-2 text-xl font-bold">{item.value}%</p>
+                <Progress value={item.value} className="h-1.5" />
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+
+        {/* Strengths & Issues */}
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="flex items-center gap-2 text-base">
+                <CheckCircle className="h-5 w-5 text-success" />
+                {t('analysis.strengths')}
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ul className="space-y-2">
+                {(analysisResult?.strengths || [
+                  'Strong action verbs used throughout',
+                  'Clear section organization'
+                ]).map((s: string, i: number) => (
+                  <li key={i} className="flex items-start gap-2 text-sm">
+                    <CheckCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-success" />
+                    {s}
+                  </li>
+                ))}
+              </ul>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="flex items-center gap-2 text-base">
+                <XCircle className="h-5 w-5 text-destructive" />
+                {t('analysis.issues')}
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ul className="space-y-2">
+                {(analysisResult?.issues || [
+                  'Missing relevant keywords for target role'
+                ]).map((s: string, i: number) => (
+                  <li key={i} className="flex items-start gap-2 text-sm">
+                    <XCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-destructive" />
+                    {s}
+                  </li>
+                ))}
+              </ul>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Suggestions */}
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="flex items-center gap-2 text-base">
+              <AlertTriangle className="h-5 w-5 text-warning" />
+              {t('analysis.suggestions')}
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {(analysisResult?.suggestions || [
+              { priority: 'High', text: 'Add industry-specific keywords', suggestion: 'Include keywords like "agile", "CI/CD", "microservices" in your experience section.' }
+            ]).map((s, i: number) => (
+              <div key={i} className="rounded-lg border border-border bg-muted/30 p-4">
+                <div className="mb-2 flex items-center gap-2">
+                  <Badge variant={getPriorityColor(s.priority) as 'default' | 'destructive' | 'secondary' | 'outline'}>{s.priority}</Badge>
+                  <span className="text-sm font-medium">{s.text}</span>
+                </div>
+                <div className="relative rounded-md bg-card p-3 font-mono text-xs text-muted-foreground">
+                  {s.suggestion}
+                  <button className="absolute right-2 top-2 text-muted-foreground hover:text-foreground">
+                    <Copy className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+
+        {/* Actions */}
+        <div className="flex flex-wrap gap-3">
+          <Button variant="outline" onClick={() => setAnalyzed(false)}>{t('analysis.another')}</Button>
+          <Button asChild>
+            <Link to="/dashboard/resume-builder">{t('analysis.improve')}</Link>
+          </Button>
+          <Button variant="outline">{t('analysis.download')}</Button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default Analysis;

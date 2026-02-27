@@ -21,7 +21,7 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path('api/', include('api.urls')),  # Your existing API endpoints
     path('api/ai/', include('ai.urls')),  # New AI endpoints
-    path('auth/', include('auth.urls')),  # Authentication endpoints
+    path('api/auth/', include('auth.urls')),  # Authentication endpoints
     
     # Swagger URLs
     path('swagger/', schema_view.with_ui('swagger', cache_timeout=0), name='schema-swagger-ui'),

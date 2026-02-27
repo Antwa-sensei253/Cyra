@@ -80,6 +80,20 @@ class ResumeDetailView(APIView):
         except Resume.DoesNotExist:
             return Response({"error": "Resume not found."}, status=status.HTTP_404_NOT_FOUND)
 
+    def put(self, request, resume_id):
+        try:
+            resume = Resume.objects.get(id=resume_id, user=request.user)
+            name = request.data.get("name", resume.name)
+            content = request.data.get("content", resume.content)
+            
+            resume.name = name
+            resume.content = content
+            resume.save()
+            
+            return Response({"message": "Resume updated successfully!"})
+        except Resume.DoesNotExist:
+            return Response({"error": "Resume not found."}, status=status.HTTP_404_NOT_FOUND)
+
 
 class ResumeDeleteView(APIView):
     permission_classes = [IsAuthenticated]
@@ -99,7 +113,7 @@ class ResumeListView(APIView):
     def get(self, request):
         resumes = Resume.objects.filter(user=request.user)
         data = [
-            {"id": r.id, "name": r.name, "created_at": r.created_at} for r in resumes
+            {"id": r.id, "name": r.name, "content": r.content, "created_at": r.created_at} for r in resumes
         ]
         return Response({"resumes": data})
 
