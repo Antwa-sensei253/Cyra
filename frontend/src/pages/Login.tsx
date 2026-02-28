@@ -7,8 +7,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { toast } from 'sonner';
 import { Mail, Lock, Loader2 } from 'lucide-react';
 import { AxiosError } from 'axios';
+import { useLanguage } from '@/lib/language-context';
 
 export default function Login() {
+    const { t } = useLanguage();
     const navigate = useNavigate();
     const location = useLocation();
     const [loading, setLoading] = useState(false);
@@ -42,9 +44,9 @@ export default function Login() {
         <div className="flex min-h-screen items-center justify-center p-4 bg-background">
             <Card className="w-full max-w-md">
                 <CardHeader className="space-y-1">
-                    <CardTitle className="text-2xl font-bold tracking-tight">Sign in</CardTitle>
+                    <CardTitle className="text-2xl font-bold tracking-tight">{t('auth.loginTitle')}</CardTitle>
                     <CardDescription>
-                        Enter your email and password to access your account
+                        {t('auth.loginDesc')}
                     </CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -56,7 +58,7 @@ export default function Login() {
                                     id="email"
                                     name="email"
                                     type="email"
-                                    placeholder="name@example.com"
+                                    placeholder={t('auth.email')}
                                     className="pl-9"
                                     value={formData.email}
                                     onChange={handleChange}
@@ -71,7 +73,7 @@ export default function Login() {
                                     id="password"
                                     name="password"
                                     type="password"
-                                    placeholder="Password"
+                                    placeholder={t('auth.password')}
                                     className="pl-9"
                                     value={formData.password}
                                     onChange={handleChange}
@@ -80,18 +82,18 @@ export default function Login() {
                             </div>
                             <div className="flex justify-end">
                                 <Link to="/forgot-password" className="text-sm text-muted-foreground hover:text-primary hover:underline">
-                                    Forgot password?
+                                    {t('auth.forgotPassword')}
                                 </Link>
                             </div>
                         </div>
                         <Button type="submit" className="w-full" disabled={loading}>
-                            {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : 'Sign In'}
+                            {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : t('auth.signinBtn')}
                         </Button>
                     </form>
                     <div className="mt-4 text-center text-sm">
-                        Don't have an account?{' '}
+                        {t('auth.noAccount')}{' '}
                         <Link to="/register" className="font-medium text-primary hover:underline">
-                            Register
+                            {t('auth.registerLink')}
                         </Link>
                     </div>
                 </CardContent>

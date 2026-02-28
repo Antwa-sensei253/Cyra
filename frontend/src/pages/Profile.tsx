@@ -169,15 +169,13 @@ const Profile = () => {
         resumes: savedResumes
       };
 
-      const blob = new Blob([JSON.stringify(exportObject, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
+      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(exportObject, null, 2));
       const downloadAnchorNode = document.createElement('a');
-      downloadAnchorNode.href = url;
+      downloadAnchorNode.href = dataStr;
       downloadAnchorNode.download = "cyra_user_data_export.json";
       document.body.appendChild(downloadAnchorNode);
       downloadAnchorNode.click();
       document.body.removeChild(downloadAnchorNode);
-      setTimeout(() => URL.revokeObjectURL(url), 100);
 
       toast.success("User Data exported successfully!");
     } catch (e) {
@@ -198,7 +196,7 @@ const Profile = () => {
             <CardContent className="grid gap-4 sm:grid-cols-2">
               {Object.entries(profile).map(([key, val]) => (
                 <div key={key}>
-                  <Label className="text-xs capitalize">{key}</Label>
+                  <Label className="text-xs capitalize">{t(`profile.${key}`)}</Label>
                   <Input
                     value={val}
                     onChange={(e) => setProfile({ ...profile, [key]: e.target.value })}
@@ -216,20 +214,20 @@ const Profile = () => {
             <CardContent className="space-y-4">
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <Label className="text-xs">Desired Job Title</Label>
+                  <Label className="text-xs">{t('profile.jobTitle')}</Label>
                   <Input value={jobTitle} onChange={(e) => setJobTitle(e.target.value)} />
                 </div>
                 <div>
-                  <Label className="text-xs">Minimum Salary</Label>
+                  <Label className="text-xs">{t('profile.salary')}</Label>
                   <Input type="number" value={salary} onChange={(e) => setSalary(e.target.value)} />
                 </div>
               </div>
               <div className="flex items-center justify-between">
-                <Label className="text-sm">Remote Work Only</Label>
+                <Label className="text-sm">{t('profile.remoteOnly')}</Label>
                 <Switch checked={remote} onCheckedChange={setRemote} />
               </div>
               <div>
-                <Label className="mb-2 block text-xs">Preferred Industries</Label>
+                <Label className="mb-2 block text-xs">{t('profile.industries')}</Label>
                 <div className="flex flex-wrap gap-2">
                   {industries.map((ind) => (
                     <Badge key={ind} variant="secondary" className="gap-1 pr-1">
@@ -252,24 +250,24 @@ const Profile = () => {
             <CardContent className="space-y-0">
               <div className="flex items-center justify-between py-3">
                 <div>
-                  <p className="text-sm font-medium">Enhance Phrasing</p>
-                  <p className="text-xs text-muted-foreground">AI suggests better wording</p>
+                  <p className="text-sm font-medium">{t('profile.aiPhrasing')}</p>
+                  <p className="text-xs text-muted-foreground">{t('profile.aiPhrasingDesc')}</p>
                 </div>
                 <Switch checked={aiPhrasing} onCheckedChange={setAiPhrasing} />
               </div>
               <Separator />
               <div className="flex items-center justify-between py-3">
                 <div>
-                  <p className="text-sm font-medium">Auto-Optimize Keywords</p>
-                  <p className="text-xs text-muted-foreground">Auto-optimize for job matches</p>
+                  <p className="text-sm font-medium">{t('profile.aiKeywords')}</p>
+                  <p className="text-xs text-muted-foreground">{t('profile.aiKeywordsDesc')}</p>
                 </div>
                 <Switch checked={aiKeywords} onCheckedChange={setAiKeywords} />
               </div>
               <Separator />
               <div className="flex items-center justify-between py-3">
                 <div>
-                  <p className="text-sm font-medium">Suggest Improvements</p>
-                  <p className="text-xs text-muted-foreground">Get AI tips while building</p>
+                  <p className="text-sm font-medium">{t('profile.aiSuggest')}</p>
+                  <p className="text-xs text-muted-foreground">{t('profile.aiSuggestDesc')}</p>
                 </div>
                 <Switch checked={aiSuggest} onCheckedChange={setAiSuggest} />
               </div>
@@ -339,14 +337,14 @@ const Profile = () => {
                 </DialogTrigger>
                 <DialogContent>
                   <DialogHeader>
-                    <DialogTitle>Change Password</DialogTitle>
+                    <DialogTitle>{t('profile.changePassword')}</DialogTitle>
                     <DialogDescription>
-                      Enter your current password and a new secure password.
+                      {t('profile.passwordDesc')}
                     </DialogDescription>
                   </DialogHeader>
                   <div className="space-y-4 py-4">
                     <div className="space-y-2">
-                      <Label htmlFor="old_password">Current Password</Label>
+                      <Label htmlFor="old_password">{t('profile.currentPassword')}</Label>
                       <Input
                         id="old_password"
                         type="password"
@@ -355,7 +353,7 @@ const Profile = () => {
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="new_password">New Password</Label>
+                      <Label htmlFor="new_password">{t('profile.newPassword')}</Label>
                       <Input
                         id="new_password"
                         type="password"
@@ -370,7 +368,7 @@ const Profile = () => {
                       onClick={handleChangePassword}
                       disabled={changePasswordMutation.isPending}
                     >
-                      {changePasswordMutation.isPending ? 'Updating...' : 'Update Password'}
+                      {changePasswordMutation.isPending ? t('profile.updating') : t('profile.updatePassword')}
                     </Button>
                   </DialogFooter>
                 </DialogContent>
@@ -385,10 +383,9 @@ const Profile = () => {
                 </DialogTrigger>
                 <DialogContent>
                   <DialogHeader>
-                    <DialogTitle>Delete Account</DialogTitle>
+                    <DialogTitle>{t('profile.deleteAccount')}</DialogTitle>
                     <DialogDescription>
-                      This action cannot be undone. This will permanently delete your account
-                      and remove your data from our servers.
+                      {t('profile.deleteDesc')}
                     </DialogDescription>
                   </DialogHeader>
                   <DialogFooter>
@@ -398,7 +395,7 @@ const Profile = () => {
                       onClick={handleDeleteAccount}
                       disabled={deleteAccountMutation.isPending}
                     >
-                      {deleteAccountMutation.isPending ? 'Deleting...' : 'Confirm Deletion'}
+                      {deleteAccountMutation.isPending ? t('profile.deleting') : t('profile.confirmDelete')}
                     </Button>
                   </DialogFooter>
                 </DialogContent>

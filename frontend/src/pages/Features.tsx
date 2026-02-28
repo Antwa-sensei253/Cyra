@@ -10,29 +10,29 @@ const Features = () => {
 
     const mainFeatures = [
         {
-            title: 'ATS Scanner & Analysis',
-            description: 'Get an instant score on how well your resume matches a target job description. We highlight missing keywords, readability issues, and formatting errors.',
+            title: t('featuresMain.scannerTitle'),
+            description: t('featuresMain.scannerDesc'),
             icon: Target,
             color: 'text-blue-500',
             bg: 'bg-blue-500/10'
         },
         {
-            title: 'AI Resume Optimization',
-            description: 'Let Cyra automatically rewrite your bullet points to be more impactful. Our AI extracts your core achievements and aligns them with industry standards.',
+            title: t('featuresMain.aiTitle'),
+            description: t('featuresMain.aiDesc'),
             icon: Sparkles,
             color: 'text-purple-500',
             bg: 'bg-purple-500/10'
         },
         {
-            title: 'Job Matching Algorithm',
-            description: 'Discover roles that fit your background. We compare your parsed resume against active job listings and score them by compatibility.',
+            title: t('featuresMain.matchTitle'),
+            description: t('featuresMain.matchDesc'),
             icon: Users,
             color: 'text-green-500',
             bg: 'bg-green-500/10'
         },
         {
-            title: 'One-Click Export',
-            description: 'Download your polished resume in beautiful, ATS-friendly PDF formats instantly. Your data belongs to you.',
+            title: t('featuresMain.exportTitle'),
+            description: t('featuresMain.exportDesc'),
             icon: Download,
             color: 'text-orange-500',
             bg: 'bg-orange-500/10'
@@ -40,9 +40,9 @@ const Features = () => {
     ];
 
     const additionalFeatures = [
-        { title: 'Privacy First', desc: 'Secure encryption and complete data ownership.', icon: ShieldCheck },
-        { title: 'Lightning Fast', desc: 'Real-time previews and instantaneous AI generation.', icon: Zap },
-        { title: 'Clean Templates', desc: 'Modern layouts designed specifically to pass ATS parsers.', icon: LayoutTemplate }
+        { title: t('featuresMain.privacyTitle'), desc: t('featuresMain.privacyDesc'), icon: ShieldCheck },
+        { title: t('featuresMain.fastTitle'), desc: t('featuresMain.fastDesc'), icon: Zap },
+        { title: t('featuresMain.templatesTitle'), desc: t('featuresMain.templatesDesc'), icon: LayoutTemplate }
     ];
 
     return (
@@ -53,10 +53,10 @@ const Features = () => {
             <section className="relative overflow-hidden border-b border-border/50 bg-card/30 pt-16 pb-24 text-center">
                 <div className="container relative z-10">
                     <h1 className="mb-6 text-4xl font-extrabold tracking-tight sm:text-5xl lg:text-6xl text-foreground">
-                        Everything You Need to <span className="gradient-text">Land the Job</span>
+                        {t('featuresMain.title').replace(t('featuresMain.titleHighlight'), '')} <span className="gradient-text">{t('featuresMain.titleHighlight')}</span>
                     </h1>
                     <p className="mx-auto max-w-2xl text-lg text-muted-foreground md:text-xl">
-                        Cyra combines the structural strictness of ATS parsers with the creative power of advanced AI models to give you an unfair advantage.
+                        {t('featuresMain.subtitle')}
                     </p>
                 </div>
                 <div className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-primary/20 to-transparent" />
@@ -102,19 +102,19 @@ const Features = () => {
             <section className="container py-24 text-center">
                 <div className="mx-auto flex max-w-[58rem] flex-col items-center space-y-4 rounded-3xl bg-primary/5 p-10 ring-1 ring-primary/20 sm:p-14">
                     <h2 className="text-3xl font-bold leading-[1.1] sm:text-3xl md:text-5xl text-foreground">
-                        Ready to level up your career?
+                        {t('featuresMain.ctaTitle')}
                     </h2>
                     <p className="max-w-[42rem] pb-4 leading-normal text-muted-foreground sm:text-xl sm:leading-8">
-                        Join Cyra today and experience the easiest way to build professional, optimized resumes.
+                        {t('featuresMain.ctaDesc')}
                     </p>
                     <div className="flex gap-4">
                         <Button asChild size="lg" className="rounded-full px-8">
                             <Link to="/register">
-                                Get Started Free <ArrowRight className="ml-2 h-4 w-4" />
+                                {t('featuresMain.ctaBtn')} <ArrowRight className="ml-2 h-4 w-4" />
                             </Link>
                         </Button>
                         <Button asChild size="lg" variant="outline" className="rounded-full px-8">
-                            <Link to="/demo">Try Demo</Link>
+                            <Link to="/demo">{t('featuresMain.demoBtn')}</Link>
                         </Button>
                     </div>
                 </div>

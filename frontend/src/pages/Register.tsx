@@ -7,8 +7,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { toast } from 'sonner';
 import { Mail, Lock, Loader2 } from 'lucide-react';
 import { AxiosError } from 'axios';
+import { useLanguage } from '@/lib/language-context';
 
 export default function Register() {
+    const { t } = useLanguage();
     const navigate = useNavigate();
     const [loading, setLoading] = useState(false);
     const [formData, setFormData] = useState({
@@ -53,9 +55,9 @@ export default function Register() {
         <div className="flex min-h-screen items-center justify-center p-4 bg-background">
             <Card className="w-full max-w-md">
                 <CardHeader className="space-y-1">
-                    <CardTitle className="text-2xl font-bold tracking-tight">Create an account</CardTitle>
+                    <CardTitle className="text-2xl font-bold tracking-tight">{t('auth.registerTitle')}</CardTitle>
                     <CardDescription>
-                        Enter your details below to create your account
+                        {t('auth.registerDesc')}
                     </CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -67,7 +69,7 @@ export default function Register() {
                                     id="email"
                                     name="email"
                                     type="email"
-                                    placeholder="name@example.com"
+                                    placeholder={t('auth.email')}
                                     className="pl-9"
                                     value={formData.email}
                                     onChange={handleChange}
@@ -82,7 +84,7 @@ export default function Register() {
                                     id="password"
                                     name="password"
                                     type="password"
-                                    placeholder="Create a password"
+                                    placeholder={t('auth.password')}
                                     className="pl-9"
                                     value={formData.password}
                                     onChange={handleChange}
@@ -98,7 +100,7 @@ export default function Register() {
                                     id="confirmPassword"
                                     name="confirmPassword"
                                     type="password"
-                                    placeholder="Confirm password"
+                                    placeholder={t('auth.confirmPassword')}
                                     className="pl-9"
                                     value={formData.confirmPassword}
                                     onChange={handleChange}
@@ -108,13 +110,13 @@ export default function Register() {
                             </div>
                         </div>
                         <Button type="submit" className="w-full" disabled={loading}>
-                            {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : 'Register'}
+                            {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : t('auth.registerBtn')}
                         </Button>
                     </form>
                     <div className="mt-4 text-center text-sm">
-                        Already have an account?{' '}
+                        {t('auth.hasAccount')}{' '}
                         <Link to="/login" className="font-medium text-primary hover:underline">
-                            Sign In
+                            {t('auth.signinBtn')}
                         </Link>
                     </div>
                 </CardContent>

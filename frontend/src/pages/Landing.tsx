@@ -129,35 +129,35 @@ const Landing = () => {
             <div>
               <span className="text-lg font-bold gradient-text">CYRA</span>
               <p className="mt-2 text-sm text-muted-foreground">
-                AI-powered resume builder helping job seekers land their dream jobs.
+                {t('footer.description')}
               </p>
             </div>
             <div>
-              <h4 className="mb-3 text-sm font-semibold">Product</h4>
+              <h4 className="mb-3 text-sm font-semibold">{t('footer.product')}</h4>
               <ul className="space-y-2 text-sm text-muted-foreground">
-                <li><Link to="/dashboard/resume-builder" className="hover:text-foreground">Resume Builder</Link></li>
-                <li><Link to="/dashboard/analysis" className="hover:text-foreground">ATS Analysis</Link></li>
-                <li><Link to="/dashboard/job-matcher" className="hover:text-foreground">Job Matching</Link></li>
+                <li><Link to="/dashboard/resume-builder" className="hover:text-foreground">{t('nav.builder')}</Link></li>
+                <li><Link to="/dashboard/analysis" className="hover:text-foreground">{t('nav.analysis')}</Link></li>
+                <li><Link to="/dashboard/job-matcher" className="hover:text-foreground">{t('nav.matcher')}</Link></li>
               </ul>
             </div>
             <div>
-              <h4 className="mb-3 text-sm font-semibold">Company</h4>
+              <h4 className="mb-3 text-sm font-semibold">{t('footer.company')}</h4>
               <ul className="space-y-2 text-sm text-muted-foreground">
-                <li><a href="#" className="hover:text-foreground">About</a></li>
-                <li><a href="#" className="hover:text-foreground">Blog</a></li>
-                <li><a href="#" className="hover:text-foreground">Careers</a></li>
+                <li><a href="#" className="hover:text-foreground">{t('footer.about')}</a></li>
+                <li><a href="#" className="hover:text-foreground">{t('footer.blog')}</a></li>
+                <li><a href="#" className="hover:text-foreground">{t('footer.careers')}</a></li>
               </ul>
             </div>
             <div>
-              <h4 className="mb-3 text-sm font-semibold">Legal</h4>
+              <h4 className="mb-3 text-sm font-semibold">{t('footer.legal')}</h4>
               <ul className="space-y-2 text-sm text-muted-foreground">
-                <li><a href="#" className="hover:text-foreground">Privacy Policy</a></li>
-                <li><a href="#" className="hover:text-foreground">Terms of Service</a></li>
+                <li><a href="#" className="hover:text-foreground">{t('footer.privacy')}</a></li>
+                <li><a href="#" className="hover:text-foreground">{t('footer.terms')}</a></li>
               </ul>
             </div>
           </div>
           <div className="mt-8 border-t border-border pt-6 text-center text-sm text-muted-foreground">
-            © {new Date().getFullYear()} CYRA. All rights reserved.
+            © {new Date().getFullYear()} CYRA. {t('footer.rights')}
           </div>
         </div>
       </footer>

@@ -21,15 +21,15 @@ const Demo = () => {
       <Navbar variant="landing" />
       <div className="container py-10">
         <div className="mb-10 text-center">
-          <h1 className="mb-2 text-3xl font-bold">CYRA Demo Dashboard</h1>
-          <p className="mb-4 text-muted-foreground">Experience CYRA with sample data — no account needed</p>
+          <h1 className="mb-2 text-3xl font-bold">{t('demo.title')}</h1>
+          <p className="mb-4 text-muted-foreground">{t('demo.subtitle')}</p>
           <Button asChild>
             <Link to="/dashboard">{t('hero.cta')} <ArrowRight className="ml-1 h-4 w-4" /></Link>
           </Button>
         </div>
 
         {/* Resume Cards */}
-        <h2 className="mb-4 text-lg font-semibold">Sample Resumes</h2>
+        <h2 className="mb-4 text-lg font-semibold">{t('demo.sampleResumes')}</h2>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {mockResumes.map((resume) => (
             <Card key={resume.name} className="overflow-hidden transition-all hover:shadow-card-hover">

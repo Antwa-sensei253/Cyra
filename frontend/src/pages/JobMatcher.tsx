@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useLanguage } from '@/lib/language-context';
 import { Button } from '@/components/ui/button';
@@ -13,12 +13,52 @@ import { analysisApi } from '@/lib/api-client';
 import { toast } from 'sonner';
 
 interface JobMatchResult {
-  score: number;
-  matching: string[];
-  missing: string[];
-  breakdown: { label: string; value: number }[];
-  skillGap: { skill: string; yours: number; required: number }[];
-  recommendations: string[];
+  match_score: number;
+  match_breakdown: {
+    keywords: number;
+    skills: number;
+    experience: number;
+    education: number;
+  };
+  keyword_analysis: {
+    matched_keywords: string[];
+    missing_keywords: string[];
+  };
+  recommendations: { section: string; suggested: string }[] | string[];
+  skillGap?: { skill: string; yours: number; required: number }[];
+}
+
+const ensureArray = (val: any, fallback: any[]) => {
+  if (Array.isArray(val)) return val;
+  return fallback;
+};
+
+const safeRender = (val: any, fallback: string = '') => {
+  if (val === null || val === undefined) return fallback;
+  if (typeof val === 'string' || typeof val === 'number') return String(val);
+  try {
+    return JSON.stringify(val);
+  } catch (e) {
+    return fallback;
+  }
+};
+
+class RenderErrorBoundary extends React.Component<{ children: React.ReactNode }, { hasError: boolean, error: any }> {
+  constructor(props: any) { super(props); this.state = { hasError: false, error: null }; }
+  static getDerivedStateFromError(error: any) { return { hasError: true, error }; }
+  componentDidCatch(error: any, info: any) { console.error("Caught Render Error:", error, info); }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="p-8 bg-destructive/10 border border-destructive rounded-lg m-8 overflow-auto break-all">
+          <h2 className="font-bold text-destructive mb-4">React Render Crash Captured</h2>
+          <pre className="text-xs">{String(this.state.error?.stack || this.state.error)}</pre>
+          <pre className="text-xs mt-4 bg-muted p-4">JSON Dump: {JSON.stringify(window.lastMatchData, null, 2)}</pre>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
 }
 
 const JobMatcher = () => {
@@ -31,6 +71,7 @@ const JobMatcher = () => {
   const matchMutation = useMutation({
     mutationFn: (data: FormData) => analysisApi.analyzeJobMatch(data),
     onSuccess: (data) => {
+      (window as any).lastMatchData = data;
       setMatchResult(data as JobMatchResult);
       // Normally we'd map backend fields to the frontend expected fields here
       setMatched(true);
@@ -124,144 +165,149 @@ const JobMatcher = () => {
   }
 
   return (
-    <div className="container max-w-4xl py-8">
-      <h1 className="mb-6 text-2xl font-bold">{t('matcher.title')}</h1>
-      <div className="grid gap-6">
-        {/* Score */}
-        <Card>
-          <CardContent className="py-8 text-center">
-            <p className="mb-2 text-sm text-muted-foreground">{t('matcher.matchScore')}</p>
-            <p className="mb-4 text-5xl font-bold">{matchResult?.score || 74}%</p>
-            <Progress value={matchResult?.score || 74} className="mx-auto h-2 max-w-md" />
-            <div className="mt-6 grid grid-cols-3 gap-4 text-center">
-              <div>
-                <p className="text-2xl font-bold text-primary">{(matchResult?.matching || ['React', 'TypeScript', 'Node.js']).length}</p>
-                <p className="text-xs text-muted-foreground">{t('matcher.matching')}</p>
+    <RenderErrorBoundary>
+      <div className="container max-w-4xl py-8">
+        <h1 className="mb-6 text-2xl font-bold">{t('matcher.title')}</h1>
+        <div className="grid gap-6">
+          {/* Score */}
+          <Card>
+            <CardContent className="py-8 text-center">
+              <p className="mb-2 text-sm text-muted-foreground">{t('matcher.matchScore')}</p>
+              <p className="mb-4 text-5xl font-bold">{safeRender(matchResult?.match_score || 74)}%</p>
+              <Progress value={Number(matchResult?.match_score) || 74} className="mx-auto h-2 max-w-md" />
+              <div className="mt-6 grid grid-cols-3 gap-4 text-center">
+                <div>
+                  <p className="text-2xl font-bold text-primary">{ensureArray(matchResult?.keyword_analysis?.matched_keywords, ['React', 'TypeScript', 'Node.js']).length}</p>
+                  <p className="text-xs text-muted-foreground">{t('matcher.matching')}</p>
+                </div>
+                <div>
+                  <p className="text-2xl font-bold text-destructive">{ensureArray(matchResult?.keyword_analysis?.missing_keywords, ['GraphQL', 'Docker']).length}</p>
+                  <p className="text-xs text-muted-foreground">{t('matcher.missing')}</p>
+                </div>
+                <div>
+                  <p className="text-2xl font-bold text-warning">{ensureArray(matchResult?.recommendations, [{ section: '', suggested: '' }]).length}</p>
+                  <p className="text-xs text-muted-foreground">Recommendations</p>
+                </div>
               </div>
-              <div>
-                <p className="text-2xl font-bold text-destructive">{(matchResult?.missing || ['GraphQL', 'Docker']).length}</p>
-                <p className="text-xs text-muted-foreground">{t('matcher.missing')}</p>
-              </div>
-              <div>
-                <p className="text-2xl font-bold text-warning">{(matchResult?.recommendations || ['Add GraphQL experience', 'Get AWS Certified']).length}</p>
-                <p className="text-xs text-muted-foreground">Recommendations</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+            </CardContent>
+          </Card>
 
-        {/* Breakdown */}
-        <div className="grid gap-4 sm:grid-cols-3">
-          {(matchResult?.breakdown || [
-            { label: 'Skills Match', value: 80 },
-            { label: 'Experience Match', value: 72 },
-            { label: 'Keyword Match', value: 68 },
-          ]).map((item) => (
-            <Card key={item.label}>
-              <CardContent className="p-4">
-                <p className="mb-2 text-sm text-muted-foreground">{item.label}</p>
-                <p className="mb-2 text-xl font-bold">{item.value}%</p>
-                <Progress value={item.value} className="h-1.5" />
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              { label: 'Skills Match', value: matchResult?.match_breakdown?.skills || 80 },
+              { label: 'Experience Match', value: matchResult?.match_breakdown?.experience || 72 },
+              { label: 'Keyword Match', value: matchResult?.match_breakdown?.keywords || 68 },
+              { label: 'Education Match', value: matchResult?.match_breakdown?.education || 100 },
+            ].map((item) => (
+              <Card key={item.label}>
+                <CardContent className="p-4">
+                  <p className="mb-2 text-sm text-muted-foreground">{item.label}</p>
+                  <p className="mb-2 text-xl font-bold">{safeRender(item.value)}%</p>
+                  <Progress value={Number(item.value) || 0} className="h-1.5" />
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+
+          {/* Keywords */}
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="flex items-center gap-2 text-base">
+                  <CheckCircle className="h-5 w-5 text-success" />
+                  {t('matcher.matching')} ({ensureArray(matchResult?.keyword_analysis?.matched_keywords, ['React', 'TypeScript', 'Node.js']).length})
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="flex flex-wrap gap-2">
+                  {ensureArray(matchResult?.keyword_analysis?.matched_keywords, ['React', 'TypeScript', 'Node.js', 'PostgreSQL']).map((kw: any, idx: number) => (
+                    <Badge key={idx} variant="secondary" className="bg-success/10 text-success">{safeRender(kw)}</Badge>
+                  ))}
+                </div>
               </CardContent>
             </Card>
-          ))}
-        </div>
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="flex items-center gap-2 text-base">
+                  <XCircle className="h-5 w-5 text-destructive" />
+                  {t('matcher.missing')} ({ensureArray(matchResult?.keyword_analysis?.missing_keywords, ['GraphQL', 'Docker']).length})
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="flex flex-wrap gap-2">
+                  {ensureArray(matchResult?.keyword_analysis?.missing_keywords, ['GraphQL', 'Docker', 'Kubernetes']).map((kw: any, idx: number) => (
+                    <Badge key={idx} variant="secondary" className="bg-destructive/10 text-destructive">{safeRender(kw)}</Badge>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          </div>
 
-        {/* Keywords */}
-        <div className="grid gap-4 sm:grid-cols-2">
+          {/* Skill Gap */}
           <Card>
             <CardHeader className="pb-3">
-              <CardTitle className="flex items-center gap-2 text-base">
-                <CheckCircle className="h-5 w-5 text-success" />
-                {t('matcher.matching')} ({(matchResult?.matching || ['React', 'TypeScript', 'Node.js']).length})
-              </CardTitle>
+              <CardTitle className="text-base">{t('matcher.skillGap')}</CardTitle>
             </CardHeader>
-            <CardContent>
-              <div className="flex flex-wrap gap-2">
-                {(matchResult?.matching || ['React', 'TypeScript', 'Node.js', 'PostgreSQL']).map((kw: string) => (
-                  <Badge key={kw} variant="secondary" className="bg-success/10 text-success">{kw}</Badge>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="flex items-center gap-2 text-base">
-                <XCircle className="h-5 w-5 text-destructive" />
-                {t('matcher.missing')} ({(matchResult?.missing || ['GraphQL', 'Docker']).length})
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="flex flex-wrap gap-2">
-                {(matchResult?.missing || ['GraphQL', 'Docker', 'Kubernetes']).map((kw: string) => (
-                  <Badge key={kw} variant="secondary" className="bg-destructive/10 text-destructive">{kw}</Badge>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Skill Gap */}
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base">{t('matcher.skillGap')}</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            {(matchResult?.skillGap || [
-              { skill: 'GraphQL', yours: 20, required: 80 }
-            ]).map((item) => (
-              <div key={item.skill} className="space-y-1">
-                <div className="flex items-center justify-between text-sm">
-                  <span className="font-medium">{item.skill}</span>
-                  <span className="text-xs text-muted-foreground">
-                    {item.yours}% / {item.required}%
-                  </span>
+            <CardContent className="space-y-4">
+              {ensureArray(matchResult?.skillGap, [
+                { skill: 'GraphQL', yours: 20, required: 80 }
+              ]).map((item: any) => (
+                <div key={item.skill || item} className="space-y-1">
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="font-medium">{item.skill}</span>
+                    <span className="text-xs text-muted-foreground">
+                      {item.yours}% / {item.required}%
+                    </span>
+                  </div>
+                  <div className="relative h-2 rounded-full bg-muted">
+                    <div className="absolute inset-y-0 left-0 rounded-full bg-primary/30" style={{ width: `${item.required}%` }} />
+                    <div className="absolute inset-y-0 left-0 rounded-full gradient-bg" style={{ width: `${item.yours}%` }} />
+                  </div>
                 </div>
-                <div className="relative h-2 rounded-full bg-muted">
-                  <div className="absolute inset-y-0 left-0 rounded-full bg-primary/30" style={{ width: `${item.required}%` }} />
-                  <div className="absolute inset-y-0 left-0 rounded-full gradient-bg" style={{ width: `${item.yours}%` }} />
-                </div>
-              </div>
-            ))}
-          </CardContent>
-        </Card>
-
-        {/* Recommendations */}
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="flex items-center gap-2 text-base">
-              <TrendingUp className="h-5 w-5 text-info" />
-              {t('matcher.recommendations')}
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ol className="space-y-2">
-              {(matchResult?.recommendations || [
-                'Add GraphQL experience or projects to your resume',
-                'Consider getting an AWS Associate Certification to cover Docker/Kubernetes gaps',
-                'Highlight your existing backend optimization work more prominently'
-              ]).map((rec: string, i: number) => (
-                <li key={i} className="flex items-start gap-3 text-sm">
-                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
-                    {i + 1}
-                  </span>
-                  {rec}
-                </li>
               ))}
-            </ol>
-          </CardContent>
-        </Card>
+            </CardContent>
+          </Card>
 
-        {/* Actions */}
-        <div className="flex flex-wrap gap-3">
-          <Button variant="outline" onClick={() => setMatched(false)}>{t('matcher.tryAnother')}</Button>
-          <Button asChild>
-            <Link to="/dashboard/resume-builder">{t('matcher.optimize')}</Link>
-          </Button>
-          <Button variant="outline">{t('matcher.save')}</Button>
+          {/* Recommendations */}
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="flex items-center gap-2 text-base">
+                <TrendingUp className="h-5 w-5 text-info" />
+                {t('matcher.recommendations')}
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ol className="space-y-2">
+                {ensureArray(matchResult?.recommendations, [
+                  { section: 'Skills', suggested: 'Add GraphQL experience or projects to your resume' },
+                  { section: 'Experience', suggested: 'Consider getting an AWS Associate Certification to cover Docker/Kubernetes gaps' },
+                  { section: 'Summary', suggested: 'Highlight your existing backend optimization work more prominently' }
+                ]).map((rec: any, i: number) => (
+                  <li key={i} className="flex items-start gap-3 text-sm">
+                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
+                      {i + 1}
+                    </span>
+                    <div>
+                      <span className="font-semibold text-xs text-muted-foreground uppercase">{safeRender(rec?.section, 'SUGGESTION')}</span>
+                      <p>{safeRender(rec?.suggested, typeof rec === 'string' ? rec : safeRender(rec))}</p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </CardContent>
+          </Card>
+
+          {/* Actions */}
+          <div className="flex flex-wrap gap-3">
+            <Button variant="outline" onClick={() => setMatched(false)}>{t('matcher.tryAnother')}</Button>
+            <Button asChild>
+              <Link to="/dashboard/resume-builder">{t('matcher.optimize')}</Link>
+            </Button>
+            <Button variant="outline">{t('matcher.save')}</Button>
+          </div>
         </div>
       </div>
-    </div>
+    </RenderErrorBoundary>
   );
 };
 
