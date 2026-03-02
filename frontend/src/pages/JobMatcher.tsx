@@ -11,6 +11,7 @@ import { Upload, CheckCircle, XCircle, TrendingUp, ArrowRight, Loader2, File } f
 import { useMutation } from '@tanstack/react-query';
 import { analysisApi } from '@/lib/api-client';
 import { toast } from 'sonner';
+import { Navbar } from '@/components/Navbar';
 
 interface JobMatchResult {
   match_score: number;
@@ -61,7 +62,11 @@ class RenderErrorBoundary extends React.Component<{ children: React.ReactNode },
   }
 }
 
-const JobMatcher = () => {
+interface JobMatcherProps {
+  isDemo?: boolean;
+}
+
+const JobMatcher = ({ isDemo = false }: JobMatcherProps) => {
   const { t } = useLanguage();
   const [matched, setMatched] = useState(false);
   const [resumeFile, setResumeFile] = useState<File | null>(null);
@@ -90,6 +95,33 @@ const JobMatcher = () => {
   };
 
   const handleMatch = () => {
+    if (isDemo) {
+      setMatchResult({
+        match_score: 74,
+        match_breakdown: {
+          keywords: 68,
+          skills: 80,
+          experience: 72,
+          education: 100
+        },
+        keyword_analysis: {
+          matched_keywords: ['React', 'TypeScript', 'Node.js', 'PostgreSQL'],
+          missing_keywords: ['GraphQL', 'Docker', 'Kubernetes']
+        },
+        recommendations: [
+          { section: 'Skills', suggested: 'Add GraphQL experience or projects to your resume' },
+          { section: 'Experience', suggested: 'Consider getting an AWS Associate Certification to cover Docker/Kubernetes gaps' },
+          { section: 'Summary', suggested: 'Highlight your existing backend optimization work more prominently' }
+        ],
+        skillGap: [
+          { skill: 'GraphQL', yours: 20, required: 80 }
+        ]
+      });
+      setMatched(true);
+      toast.success('Demo job match analysis complete!');
+      return;
+    }
+
     if (!resumeFile) {
       toast.warning('Please upload your resume PDF to match.');
       return;
@@ -106,59 +138,62 @@ const JobMatcher = () => {
 
   if (!matched) {
     return (
-      <div className="container max-w-3xl py-8">
-        <h1 className="mb-6 text-2xl font-bold">{t('matcher.title')}</h1>
-        <div className="grid gap-6">
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">{t('matcher.resume')}</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="flex flex-col items-center justify-center rounded-lg border-2 border-dashed border-border bg-muted/30 p-8 relative hover:bg-muted/50 transition-colors">
-                <input
-                  type="file"
-                  accept=".pdf"
-                  onChange={handleFileChange}
-                  className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                  title="Upload PDF Resume"
-                />
-                {!resumeFile ? (
-                  <>
-                    <Upload className="mb-4 h-10 w-10 text-muted-foreground" />
-                    <p className="mb-2 text-base font-semibold">Drag & drop your resume PDF</p>
-                    <p className="text-sm text-muted-foreground">or click to browse your files</p>
-                  </>
-                ) : (
-                  <>
-                    <File className="mb-4 h-10 w-10 text-primary" />
-                    <p className="mb-2 text-base font-semibold text-primary">{resumeFile.name}</p>
-                    <p className="text-sm text-muted-foreground">{(resumeFile.size / 1024 / 1024).toFixed(2)} MB</p>
-                    <p className="mt-4 text-xs text-muted-foreground underline">Click to choose a different file</p>
-                  </>
-                )}
-              </div>
-            </CardContent>
-          </Card>
+      <div className="min-h-screen bg-background">
+        {isDemo && <Navbar variant="landing" />}
+        <div className="container max-w-3xl py-8">
+          <h1 className="mb-6 text-2xl font-bold">{t('matcher.title')}</h1>
+          <div className="grid gap-6">
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">{t('matcher.resume')}</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="flex flex-col items-center justify-center rounded-lg border-2 border-dashed border-border bg-muted/30 p-8 relative hover:bg-muted/50 transition-colors">
+                  <input
+                    type="file"
+                    accept=".pdf"
+                    onChange={handleFileChange}
+                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                    title="Upload PDF Resume"
+                  />
+                  {!resumeFile ? (
+                    <>
+                      <Upload className="mb-4 h-10 w-10 text-muted-foreground" />
+                      <p className="mb-2 text-base font-semibold">Drag & drop your resume PDF</p>
+                      <p className="text-sm text-muted-foreground">or click to browse your files</p>
+                    </>
+                  ) : (
+                    <>
+                      <File className="mb-4 h-10 w-10 text-primary" />
+                      <p className="mb-2 text-base font-semibold text-primary">{resumeFile.name}</p>
+                      <p className="text-sm text-muted-foreground">{(resumeFile.size / 1024 / 1024).toFixed(2)} MB</p>
+                      <p className="mt-4 text-xs text-muted-foreground underline">Click to choose a different file</p>
+                    </>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">{t('matcher.jobDesc')}</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <Textarea placeholder="Paste the job description here..." rows={8} value={jobDesc} onChange={(e) => setJobDesc(e.target.value)} />
-            </CardContent>
-          </Card>
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">{t('matcher.jobDesc')}</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <Textarea placeholder="Paste the job description here..." rows={8} value={jobDesc} onChange={(e) => setJobDesc(e.target.value)} />
+              </CardContent>
+            </Card>
 
-          <Button
-            className="w-full gap-2"
-            size="lg"
-            onClick={handleMatch}
-            disabled={matchMutation.isPending}
-          >
-            {matchMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-            {matchMutation.isPending ? 'Analyzing...' : t('matcher.analyze')}
-            {!matchMutation.isPending && <ArrowRight className="h-4 w-4" />}
-          </Button>
+            <Button
+              className="w-full gap-2"
+              size="lg"
+              onClick={handleMatch}
+              disabled={matchMutation.isPending}
+            >
+              {matchMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+              {matchMutation.isPending ? 'Analyzing...' : t('matcher.analyze')}
+              {!matchMutation.isPending && <ArrowRight className="h-4 w-4" />}
+            </Button>
+          </div>
         </div>
       </div>
     );
@@ -166,144 +201,141 @@ const JobMatcher = () => {
 
   return (
     <RenderErrorBoundary>
-      <div className="container max-w-4xl py-8">
-        <h1 className="mb-6 text-2xl font-bold">{t('matcher.title')}</h1>
-        <div className="grid gap-6">
-          {/* Score */}
-          <Card>
-            <CardContent className="py-8 text-center">
-              <p className="mb-2 text-sm text-muted-foreground">{t('matcher.matchScore')}</p>
-              <p className="mb-4 text-5xl font-bold">{safeRender(matchResult?.match_score || 74)}%</p>
-              <Progress value={Number(matchResult?.match_score) || 74} className="mx-auto h-2 max-w-md" />
-              <div className="mt-6 grid grid-cols-3 gap-4 text-center">
-                <div>
-                  <p className="text-2xl font-bold text-primary">{ensureArray(matchResult?.keyword_analysis?.matched_keywords, ['React', 'TypeScript', 'Node.js']).length}</p>
-                  <p className="text-xs text-muted-foreground">{t('matcher.matching')}</p>
+      <div className="min-h-screen bg-background">
+        {isDemo && <Navbar variant="landing" />}
+        <div className="container max-w-4xl py-8">
+          <h1 className="mb-6 text-2xl font-bold">{t('matcher.title')}</h1>
+          <div className="grid gap-6">
+            {/* Score */}
+            <Card>
+              <CardContent className="py-8 text-center">
+                <p className="mb-2 text-sm text-muted-foreground">{t('matcher.matchScore')}</p>
+                <p className="mb-4 text-5xl font-bold">{safeRender(matchResult?.match_score || 0)}%</p>
+                <Progress value={Number(matchResult?.match_score) || 0} className="mx-auto h-2 max-w-md" />
+                <div className="mt-6 grid grid-cols-3 gap-4 text-center">
+                  <div>
+                    <p className="text-2xl font-bold text-primary">{ensureArray(matchResult?.keyword_analysis?.matched_keywords, []).length}</p>
+                    <p className="text-xs text-muted-foreground">{t('matcher.matching')}</p>
+                  </div>
+                  <div>
+                    <p className="text-2xl font-bold text-destructive">{ensureArray(matchResult?.keyword_analysis?.missing_keywords, []).length}</p>
+                    <p className="text-xs text-muted-foreground">{t('matcher.missing')}</p>
+                  </div>
+                  <div>
+                    <p className="text-2xl font-bold text-warning">{ensureArray(matchResult?.recommendations, []).length}</p>
+                    <p className="text-xs text-muted-foreground">Recommendations</p>
+                  </div>
                 </div>
-                <div>
-                  <p className="text-2xl font-bold text-destructive">{ensureArray(matchResult?.keyword_analysis?.missing_keywords, ['GraphQL', 'Docker']).length}</p>
-                  <p className="text-xs text-muted-foreground">{t('matcher.missing')}</p>
-                </div>
-                <div>
-                  <p className="text-2xl font-bold text-warning">{ensureArray(matchResult?.recommendations, [{ section: '', suggested: '' }]).length}</p>
-                  <p className="text-xs text-muted-foreground">Recommendations</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+              </CardContent>
+            </Card>
 
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {[
-              { label: 'Skills Match', value: matchResult?.match_breakdown?.skills || 80 },
-              { label: 'Experience Match', value: matchResult?.match_breakdown?.experience || 72 },
-              { label: 'Keyword Match', value: matchResult?.match_breakdown?.keywords || 68 },
-              { label: 'Education Match', value: matchResult?.match_breakdown?.education || 100 },
-            ].map((item) => (
-              <Card key={item.label}>
-                <CardContent className="p-4">
-                  <p className="mb-2 text-sm text-muted-foreground">{item.label}</p>
-                  <p className="mb-2 text-xl font-bold">{safeRender(item.value)}%</p>
-                  <Progress value={Number(item.value) || 0} className="h-1.5" />
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {[
+                { label: 'Skills Match', value: matchResult?.match_breakdown?.skills || 0 },
+                { label: 'Experience Match', value: matchResult?.match_breakdown?.experience || 0 },
+                { label: 'Keyword Match', value: matchResult?.match_breakdown?.keywords || 0 },
+                { label: 'Education Match', value: matchResult?.match_breakdown?.education || 0 },
+              ].map((item) => (
+                <Card key={item.label}>
+                  <CardContent className="p-4">
+                    <p className="mb-2 text-sm text-muted-foreground">{item.label}</p>
+                    <p className="mb-2 text-xl font-bold">{safeRender(item.value)}%</p>
+                    <Progress value={Number(item.value) || 0} className="h-1.5" />
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+
+            {/* Keywords */}
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Card>
+                <CardHeader className="pb-3">
+                  <CardTitle className="flex items-center gap-2 text-base">
+                    <CheckCircle className="h-5 w-5 text-success" />
+                    {t('matcher.matching')} ({ensureArray(matchResult?.keyword_analysis?.matched_keywords, []).length})
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="flex flex-wrap gap-2">
+                    {ensureArray(matchResult?.keyword_analysis?.matched_keywords, []).map((kw: any, idx: number) => (
+                      <Badge key={idx} variant="secondary" className="bg-success/10 text-success">{safeRender(kw)}</Badge>
+                    ))}
+                  </div>
                 </CardContent>
               </Card>
-            ))}
-          </div>
+              <Card>
+                <CardHeader className="pb-3">
+                  <CardTitle className="flex items-center gap-2 text-base">
+                    <XCircle className="h-5 w-5 text-destructive" />
+                    {t('matcher.missing')} ({ensureArray(matchResult?.keyword_analysis?.missing_keywords, []).length})
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="flex flex-wrap gap-2">
+                    {ensureArray(matchResult?.keyword_analysis?.missing_keywords, []).map((kw: any, idx: number) => (
+                      <Badge key={idx} variant="secondary" className="bg-destructive/10 text-destructive">{safeRender(kw)}</Badge>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
 
-          {/* Keywords */}
-          <div className="grid gap-4 sm:grid-cols-2">
+            {/* Skill Gap */}
             <Card>
               <CardHeader className="pb-3">
-                <CardTitle className="flex items-center gap-2 text-base">
-                  <CheckCircle className="h-5 w-5 text-success" />
-                  {t('matcher.matching')} ({ensureArray(matchResult?.keyword_analysis?.matched_keywords, ['React', 'TypeScript', 'Node.js']).length})
-                </CardTitle>
+                <CardTitle className="text-base">{t('matcher.skillGap')}</CardTitle>
               </CardHeader>
-              <CardContent>
-                <div className="flex flex-wrap gap-2">
-                  {ensureArray(matchResult?.keyword_analysis?.matched_keywords, ['React', 'TypeScript', 'Node.js', 'PostgreSQL']).map((kw: any, idx: number) => (
-                    <Badge key={idx} variant="secondary" className="bg-success/10 text-success">{safeRender(kw)}</Badge>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardHeader className="pb-3">
-                <CardTitle className="flex items-center gap-2 text-base">
-                  <XCircle className="h-5 w-5 text-destructive" />
-                  {t('matcher.missing')} ({ensureArray(matchResult?.keyword_analysis?.missing_keywords, ['GraphQL', 'Docker']).length})
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="flex flex-wrap gap-2">
-                  {ensureArray(matchResult?.keyword_analysis?.missing_keywords, ['GraphQL', 'Docker', 'Kubernetes']).map((kw: any, idx: number) => (
-                    <Badge key={idx} variant="secondary" className="bg-destructive/10 text-destructive">{safeRender(kw)}</Badge>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-
-          {/* Skill Gap */}
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-base">{t('matcher.skillGap')}</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {ensureArray(matchResult?.skillGap, [
-                { skill: 'GraphQL', yours: 20, required: 80 }
-              ]).map((item: any) => (
-                <div key={item.skill || item} className="space-y-1">
-                  <div className="flex items-center justify-between text-sm">
-                    <span className="font-medium">{item.skill}</span>
-                    <span className="text-xs text-muted-foreground">
-                      {item.yours}% / {item.required}%
-                    </span>
-                  </div>
-                  <div className="relative h-2 rounded-full bg-muted">
-                    <div className="absolute inset-y-0 left-0 rounded-full bg-primary/30" style={{ width: `${item.required}%` }} />
-                    <div className="absolute inset-y-0 left-0 rounded-full gradient-bg" style={{ width: `${item.yours}%` }} />
-                  </div>
-                </div>
-              ))}
-            </CardContent>
-          </Card>
-
-          {/* Recommendations */}
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="flex items-center gap-2 text-base">
-                <TrendingUp className="h-5 w-5 text-info" />
-                {t('matcher.recommendations')}
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <ol className="space-y-2">
-                {ensureArray(matchResult?.recommendations, [
-                  { section: 'Skills', suggested: 'Add GraphQL experience or projects to your resume' },
-                  { section: 'Experience', suggested: 'Consider getting an AWS Associate Certification to cover Docker/Kubernetes gaps' },
-                  { section: 'Summary', suggested: 'Highlight your existing backend optimization work more prominently' }
-                ]).map((rec: any, i: number) => (
-                  <li key={i} className="flex items-start gap-3 text-sm">
-                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
-                      {i + 1}
-                    </span>
-                    <div>
-                      <span className="font-semibold text-xs text-muted-foreground uppercase">{safeRender(rec?.section, 'SUGGESTION')}</span>
-                      <p>{safeRender(rec?.suggested, typeof rec === 'string' ? rec : safeRender(rec))}</p>
+              <CardContent className="space-y-4">
+                {ensureArray(matchResult?.skillGap, []).map((item: any) => (
+                  <div key={item.skill || item} className="space-y-1">
+                    <div className="flex items-center justify-between text-sm">
+                      <span className="font-medium">{item.skill}</span>
+                      <span className="text-xs text-muted-foreground">
+                        {item.yours}% / {item.required}%
+                      </span>
                     </div>
-                  </li>
+                    <div className="relative h-2 rounded-full bg-muted">
+                      <div className="absolute inset-y-0 left-0 rounded-full bg-primary/30" style={{ width: `${item.required}%` }} />
+                      <div className="absolute inset-y-0 left-0 rounded-full gradient-bg" style={{ width: `${item.yours}%` }} />
+                    </div>
+                  </div>
                 ))}
-              </ol>
-            </CardContent>
-          </Card>
+              </CardContent>
+            </Card>
 
-          {/* Actions */}
-          <div className="flex flex-wrap gap-3">
-            <Button variant="outline" onClick={() => setMatched(false)}>{t('matcher.tryAnother')}</Button>
-            <Button asChild>
-              <Link to="/dashboard/resume-builder">{t('matcher.optimize')}</Link>
-            </Button>
-            <Button variant="outline">{t('matcher.save')}</Button>
+            {/* Recommendations */}
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="flex items-center gap-2 text-base">
+                  <TrendingUp className="h-5 w-5 text-info" />
+                  {t('matcher.recommendations')}
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <ol className="space-y-2">
+                  {ensureArray(matchResult?.recommendations, []).map((rec: any, i: number) => (
+                    <li key={i} className="flex items-start gap-3 text-sm">
+                      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
+                        {i + 1}
+                      </span>
+                      <div>
+                        <span className="font-semibold text-xs text-muted-foreground uppercase">{safeRender(rec?.section, 'SUGGESTION')}</span>
+                        <p>{safeRender(rec?.suggested, typeof rec === 'string' ? rec : safeRender(rec))}</p>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              </CardContent>
+            </Card>
+
+            {/* Actions */}
+            <div className="flex flex-wrap gap-3">
+              <Button variant="outline" onClick={() => setMatched(false)}>{t('matcher.tryAnother')}</Button>
+              <Button asChild>
+                <Link to={isDemo ? "/register" : "/dashboard/resume-builder"}>{t('matcher.optimize')}</Link>
+              </Button>
+              <Button variant="outline">{t('matcher.save')}</Button>
+            </div>
           </div>
         </div>
       </div>

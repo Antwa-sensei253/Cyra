@@ -1,0 +1,100 @@
+﻿backend-1  | February 28, 2026 - 20:49:21
+backend-1  | Django version 4.2.7, using settings 'backend.settings'
+backend-1  | Starting development server at http://0.0.0.0:8000/
+backend-1  | Quit the server with CONTROL-C.
+backend-1  | 
+backend-1  | [28/Feb/2026 20:49:26] "GET /api/resumes/ HTTP/1.1" 200 14
+backend-1  | [28/Feb/2026 20:49:26] "GET /api/user/profile/ HTTP/1.1" 200 161
+backend-1  | [28/Feb/2026 20:49:29] "OPTIONS /api/auth/user/ HTTP/1.1" 200 0
+backend-1  | [28/Feb/2026 20:49:29] "DELETE /api/auth/user/ HTTP/1.1" 200 47
+backend-1  | Bad Request: /api/auth/login/
+backend-1  | [28/Feb/2026 20:49:33] "POST /api/auth/login/ HTTP/1.1" 400 41
+backend-1  | Bad Request: /api/auth/login/
+backend-1  | [28/Feb/2026 20:49:35] "POST /api/auth/login/ HTTP/1.1" 400 41
+backend-1  | Bad Request: /api/auth/login/
+backend-1  | [28/Feb/2026 20:49:36] "POST /api/auth/login/ HTTP/1.1" 400 41
+backend-1  | Bad Request: /api/auth/login/
+backend-1  | [28/Feb/2026 20:49:43] "POST /api/auth/login/ HTTP/1.1" 400 41
+backend-1  | [28/Feb/2026 20:50:02] "POST /api/auth/login/ HTTP/1.1" 200 82
+backend-1  | [28/Feb/2026 20:50:02] "GET /api/resumes/ HTTP/1.1" 200 14
+backend-1  | [28/Feb/2026 21:29:16] "OPTIONS /api/resumes/ HTTP/1.1" 200 0
+backend-1  | [28/Feb/2026 21:29:16] "GET /api/resumes/ HTTP/1.1" 200 14
+backend-1  | [28/Feb/2026 21:32:22] "GET /api/resumes/ HTTP/1.1" 200 14
+backend-1  | [28/Feb/2026 21:32:56] "OPTIONS /api/auth/login/ HTTP/1.1" 200 0
+backend-1  | [28/Feb/2026 21:32:56] "POST /api/auth/login/ HTTP/1.1" 200 82
+backend-1  | [28/Feb/2026 21:32:57] "OPTIONS /api/resumes/ HTTP/1.1" 200 0
+backend-1  | [28/Feb/2026 21:32:57] "GET /api/resumes/ HTTP/1.1" 200 14
+backend-1  | Unauthorized: /api/resumes/
+backend-1  | [28/Feb/2026 21:33:39] "GET /api/resumes/ HTTP/1.1" 401 27
+backend-1  | Bad Request: /api/auth/login/
+backend-1  | [28/Feb/2026 21:41:55] "POST /api/auth/login/ HTTP/1.1" 400 41
+backend-1  | [28/Feb/2026 21:42:01] "POST /api/auth/login/ HTTP/1.1" 200 82
+backend-1  | [28/Feb/2026 21:42:01] "GET /api/resumes/ HTTP/1.1" 200 14
+backend-1  | [28/Feb/2026 21:42:04] "GET /api/resumes/ HTTP/1.1" 200 14
+backend-1  | Watching for file changes with StatReloader
+backend-1  | Performing system checks...
+backend-1  | 
+backend-1  | System check identified no issues (0 silenced).
+backend-1  | February 28, 2026 - 21:42:21
+backend-1  | Django version 4.2.7, using settings 'backend.settings'
+backend-1  | Starting development server at http://0.0.0.0:8000/
+backend-1  | Quit the server with CONTROL-C.
+backend-1  | 
+backend-1  | [28/Feb/2026 21:42:24] "GET /api/resumes/ HTTP/1.1" 200 14
+backend-1  | [28/Feb/2026 21:42:40] "GET /api/resumes/ HTTP/1.1" 200 14
+backend-1  | [28/Feb/2026 21:42:41] "GET /api/resumes/ HTTP/1.1" 200 14
+backend-1  | [28/Feb/2026 21:42:50] "GET /api/resumes/ HTTP/1.1" 200 14
+backend-1  | [28/Feb/2026 21:42:51] "GET /api/resumes/ HTTP/1.1" 200 14
+backend-1  | [28/Feb/2026 21:42:56] "GET /api/resumes/ HTTP/1.1" 200 14
+backend-1  | [28/Feb/2026 21:42:57] "GET /api/resumes/ HTTP/1.1" 200 14
+backend-1  | [28/Feb/2026 21:43:00] "GET /api/resumes/ HTTP/1.1" 200 14
+backend-1  | [28/Feb/2026 21:43:00] "GET /api/user/profile/ HTTP/1.1" 200 281
+backend-1  | [28/Feb/2026 21:43:16] "POST /api/ai/analyze/job-match/ HTTP/1.1" 200 785
+backend-1  | [28/Feb/2026 21:43:39] "OPTIONS /api/ai/analyze/ats/ HTTP/1.1" 200 0
+backend-1  | [28/Feb/2026 21:43:39] "POST /api/ai/analyze/ats/ HTTP/1.1" 200 3246
+backend-1  | [28/Feb/2026 21:49:23] "POST /api/ai/analyze/ats/ HTTP/1.1" 200 3324
+backend-1  | [28/Feb/2026 21:49:42] "OPTIONS /api/auth/login/ HTTP/1.1" 200 0
+backend-1  | [28/Feb/2026 21:49:42] "POST /api/auth/login/ HTTP/1.1" 200 82
+backend-1  | [28/Feb/2026 21:49:48] "OPTIONS /api/ai/analyze/ats/ HTTP/1.1" 200 0
+backend-1  | [28/Feb/2026 21:49:48] "POST /api/ai/analyze/ats/ HTTP/1.1" 200 3325
+backend-1  | Unauthorized: /api/ai/analyze/ats/
+backend-1  | [28/Feb/2026 22:01:32] "POST /api/ai/analyze/ats/ HTTP/1.1" 401 58
+backend-1  | [28/Feb/2026 22:01:57] "POST /api/auth/register/ HTTP/1.1" 201 94
+backend-1  | [28/Feb/2026 22:01:57] "POST /api/auth/login/ HTTP/1.1" 200 82
+backend-1  | Bad Request: /api/ai/analyze/ats/
+backend-1  | [28/Feb/2026 22:01:57] "POST /api/ai/analyze/ats/ HTTP/1.1" 400 40
+backend-1  | [28/Feb/2026 22:02:17] "POST /api/auth/register/ HTTP/1.1" 201 94
+backend-1  | [28/Feb/2026 22:02:17] "POST /api/auth/login/ HTTP/1.1" 200 82
+backend-1  | [28/Feb/2026 22:02:17] "POST /api/ai/analyze/ats/ HTTP/1.1" 200 4352
+backend-1  | Watching for file changes with StatReloader
+backend-1  | Performing system checks...
+backend-1  | 
+backend-1  | System check identified no issues (0 silenced).
+backend-1  | March 01, 2026 - 11:09:04
+backend-1  | Django version 4.2.7, using settings 'backend.settings'
+backend-1  | Starting development server at http://0.0.0.0:8000/
+backend-1  | Quit the server with CONTROL-C.
+backend-1  | 
+backend-1  | [01/Mar/2026 11:09:12] "OPTIONS /api/auth/login/ HTTP/1.1" 200 0
+backend-1  | Unauthorized: /api/auth/login/
+backend-1  | [01/Mar/2026 11:09:12] "POST /api/auth/login/ HTTP/1.1" 401 27
+backend-1  | [01/Mar/2026 11:09:16] "POST /api/auth/login/ HTTP/1.1" 200 82
+backend-1  | [01/Mar/2026 11:09:16] "OPTIONS /api/resumes/ HTTP/1.1" 200 0
+backend-1  | [01/Mar/2026 11:09:16] "GET /api/resumes/ HTTP/1.1" 200 14
+backend-1  | [01/Mar/2026 11:09:27] "OPTIONS /api/ai/analyze/ats/ HTTP/1.1" 200 0
+backend-1  | Internal Server Error: /api/ai/analyze/ats/
+backend-1  | [01/Mar/2026 11:09:27] "POST /api/ai/analyze/ats/ HTTP/1.1" 500 67
+backend-1  | Internal Server Error: /api/ai/analyze/ats/
+backend-1  | [01/Mar/2026 11:09:30] "POST /api/ai/analyze/ats/ HTTP/1.1" 500 67
+backend-1  | Internal Server Error: /api/ai/analyze/ats/
+backend-1  | [01/Mar/2026 11:09:31] "POST /api/ai/analyze/ats/ HTTP/1.1" 500 67
+backend-1  | Internal Server Error: /api/ai/analyze/ats/
+backend-1  | [01/Mar/2026 11:09:32] "POST /api/ai/analyze/ats/ HTTP/1.1" 500 67
+backend-1  | Internal Server Error: /api/ai/analyze/ats/
+backend-1  | [01/Mar/2026 11:09:32] "POST /api/ai/analyze/ats/ HTTP/1.1" 500 67
+backend-1  | Internal Server Error: /api/ai/analyze/ats/
+backend-1  | [01/Mar/2026 11:09:32] "POST /api/ai/analyze/ats/ HTTP/1.1" 500 67
+backend-1  | Internal Server Error: /api/ai/analyze/ats/
+backend-1  | [01/Mar/2026 11:09:32] "POST /api/ai/analyze/ats/ HTTP/1.1" 500 67
+backend-1  | Internal Server Error: /api/ai/analyze/ats/
+backend-1  | [01/Mar/2026 11:41:18] "POST /api/ai/analyze/ats/ HTTP/1.1" 500 67

@@ -23,9 +23,14 @@ const Demo = () => {
         <div className="mb-10 text-center">
           <h1 className="mb-2 text-3xl font-bold">{t('demo.title')}</h1>
           <p className="mb-4 text-muted-foreground">{t('demo.subtitle')}</p>
-          <Button asChild>
-            <Link to="/dashboard">{t('hero.cta')} <ArrowRight className="ml-1 h-4 w-4" /></Link>
-          </Button>
+          <div className="flex justify-center gap-4">
+            <Button asChild>
+              <Link to="/demo/analysis">{t('nav.analysis')} <ArrowRight className="ml-1 h-4 w-4" /></Link>
+            </Button>
+            <Button asChild variant="outline">
+              <Link to="/demo/job-matcher">{t('nav.matcher')} <ArrowRight className="ml-1 h-4 w-4" /></Link>
+            </Button>
+          </div>
         </div>
 
         {/* Resume Cards */}
