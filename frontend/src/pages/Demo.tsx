@@ -63,8 +63,10 @@ const Demo = () => {
                   ))}
                 </div>
                 <div className="flex gap-2 pt-1">
-                  <Button variant="outline" size="sm" className="flex-1 gap-1">
-                    <Edit className="h-3 w-3" /> {t('common.edit')}
+                  <Button asChild variant="outline" size="sm" className="flex-1 gap-1">
+                    <Link to="/demo/resume-builder">
+                      <Edit className="h-3 w-3" /> {t('common.edit')}
+                    </Link>
                   </Button>
                   <Button variant="outline" size="sm" className="gap-1"><Download className="h-3 w-3" /></Button>
                   <Button variant="outline" size="sm" className="gap-1"><Eye className="h-3 w-3" /></Button>

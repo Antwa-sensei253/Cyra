@@ -7,11 +7,12 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { ChevronDown, Plus, X, Lightbulb, Save, FileDown, ZoomIn, ZoomOut } from 'lucide-react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { ChevronDown, Plus, X, Lightbulb, Save, FileDown, ZoomIn, ZoomOut, Sparkles } from 'lucide-react';
+import { useNavigate, useParams, useLocation, Link } from 'react-router-dom';
 import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query';
-import { resumeApi } from '@/lib/api-client';
+import { resumeApi, aiApi } from '@/lib/api-client';
 import { toast } from 'sonner';
+import html2pdf from 'html2pdf.js';
 
 interface Experience {
   title: string; company: string; startDate: string; endDate: string; current: boolean; description: string;
@@ -20,7 +21,11 @@ interface Education {
   degree: string; school: string; gradDate: string; gpa: string;
 }
 
-const ResumeBuilder = () => {
+interface ResumeBuilderProps {
+  isDemo?: boolean;
+}
+
+const ResumeBuilder = ({ isDemo = false }: ResumeBuilderProps) => {
   const { t } = useLanguage();
   const navigate = useNavigate();
   const { id } = useParams();
@@ -52,6 +57,7 @@ const ResumeBuilder = () => {
   // Since react-query's onSuccess is deprecated for useQuery, we hydrate state in a useEffect
   // Ideally, initialization happens only once when data first loads
   const resumeQuery = queryClient.getQueryData(['resume', id]) as { content?: string } | undefined;
+  const location = useLocation();
   const [hasHydrated, setHasHydrated] = useState(false);
 
   useEffect(() => {
@@ -67,8 +73,19 @@ const ResumeBuilder = () => {
       } catch (e) {
         console.error("Failed to parse resume content:", e);
       }
+    } else if (location.state?.importedData && !hasHydrated && !id) {
+      const data = location.state.importedData;
+      if (data.personal?.name) setPersonal(prev => ({ ...prev, name: data.personal.name }));
+      if (data.skills?.length) setSkills(data.skills);
+      if (data.rawText) {
+        setExperiences([{ title: '', company: '', startDate: '', endDate: '', current: false, description: data.rawText }]);
+        toast.info("Your resume text has been imported into the Experience section for AI processing.");
+      }
+      setHasHydrated(true);
+      // Clean up state so we don't re-hydrate on refresh
+      window.history.replaceState({}, document.title)
     }
-  }, [resumeQuery?.content, hasHydrated]);
+  }, [resumeQuery?.content, location.state, hasHydrated, id]);
 
   const createResumeMutation = useMutation({
     mutationFn: (data: Record<string, unknown>) => resumeApi.create(data),
@@ -116,6 +133,112 @@ const ResumeBuilder = () => {
     }
   };
 
+  const [isGenerating, setIsGenerating] = useState(false);
+  const handleGenerateResume = async () => {
+    if (isDemo) {
+      toast.success('Generated demo resume!');
+      setPersonal({ name: 'John Doe', email: 'john@example.com', phone: '+1 234 567 8900', location: 'New York, NY', linkedin: 'linkedin.com/in/johndoe', website: 'johndoe.com' });
+      setSummary('Highly motivated Software Engineer with 5+ years of experience developing scalable web applications. Proven ability to leverage full-stack expertise to build responsive, user-friendly digital solutions. Adept at agile methodologies and collaborating with cross-functional teams to deliver high-quality software on time.');
+      setExperiences([
+        { title: 'Senior Software Engineer', company: 'Tech Innovations Inc.', startDate: '2021-03-01', endDate: '2024-01-01', current: false, description: '• Architected and implemented a microservices-based backend using Node.js and Docker, improving system scalability by 40%.\n• Led a team of 4 front-end developers to migrate a legacy React application to Next.js, resulting in a 30% reduction in page load times.\n• Mentored junior engineers and conducted code reviews to ensure adherence to best practices.' },
+        { title: 'Software Developer', company: 'Web Solutions LLC', startDate: '2018-06-01', endDate: '2021-02-15', current: false, description: '• Developed and maintained RESTful APIs using Python and Django, serving over 1M requests daily.\n• Integrated third-party payment gateways (Stripe, PayPal) decreasing transaction errors by 15%.\n• Built interactive data visualization dashboards using D3.js and React.' }
+      ]);
+      setEducations([
+        { degree: 'Bachelor of Science in Computer Science', school: 'University of Technology', gradDate: '2018-05-15', gpa: '3.8' }
+      ]);
+      setSkills(['React', 'Node.js', 'TypeScript', 'Python', 'AWS', 'Docker', 'GraphQL']);
+      return;
+    }
+
+    setIsGenerating(true);
+    const toastId = toast.loading('Generating resume with AI...');
+    try {
+      const payload = {
+        personal_info: personal,
+        summary: summary,
+        work_experience: experiences.map(e => ({ title: e.title, company: e.company, start_date: e.startDate, end_date: e.endDate, responsibilities: e.description })),
+        education: educations.map(e => ({ degree: e.degree, institution: e.school, start_date: e.gradDate, end_date: '', description: '' })),
+        skills: skills
+      };
+      const res = await aiApi.generateResume(payload);
+      if (res.professional_summary) setSummary(res.professional_summary);
+      if (res.work_experience) {
+        setExperiences(res.work_experience.map((e: any) => ({
+          title: e.title || '', company: e.company || '', startDate: e.start_date || '', endDate: e.end_date || '', current: !e.end_date, description: e.responsibilities || ''
+        })));
+      }
+      if (res.education) {
+        setEducations(res.education.map((e: any) => ({
+          degree: e.degree || '', school: e.institution || '', gradDate: e.start_date || '', gpa: ''
+        })));
+      }
+      if (res.skills && Array.isArray(res.skills)) setSkills(res.skills);
+      toast.success('Resume auto-generated successfully!', { id: toastId });
+    } catch (e) {
+      toast.error('Failed to generate resume.', { id: toastId });
+    } finally {
+      setIsGenerating(false);
+    }
+  };
+
+  const [isEnhancingSummary, setIsEnhancingSummary] = useState(false);
+  const handleEnhanceSummary = async () => {
+    if (!summary.trim()) return;
+    setIsEnhancingSummary(true);
+    const toastId = toast.loading('Enhancing summary with AI...');
+    try {
+      const res = await aiApi.enhanceContent({ section_type: 'professional_summary', content: summary });
+      console.log("AI Enhance Summary Response:", res);
+      if (res.enhanced) {
+        setSummary(() => res.enhanced);
+        toast.success('Summary enhanced!', { id: toastId });
+      }
+    } catch (e) {
+      toast.error('Failed to enhance content.', { id: toastId });
+    } finally {
+      setIsEnhancingSummary(false);
+    }
+  };
+
+  const [enhancingExps, setEnhancingExps] = useState<Record<number, boolean>>({});
+  const handleEnhanceExperience = async (index: number) => {
+    const exp = experiences[index];
+    if (!exp.description.trim()) return;
+    setEnhancingExps(prev => ({ ...prev, [index]: true }));
+    const toastId = toast.loading('Enhancing experience with AI...');
+    try {
+      const res = await aiApi.enhanceContent({ section_type: 'work_experience', content: exp.description });
+      console.log("AI Enhance Experience Response:", res);
+      if (res.enhanced) {
+        setExperiences(prev => {
+          const updated = [...prev];
+          let cleanEnhanced = res.enhanced;
+
+          if (typeof cleanEnhanced === 'string') {
+            // Ensure bullet points are neatly stacked with newlines
+            cleanEnhanced = cleanEnhanced.replace(/•/g, '\n• ').replace(/\n+/g, '\n').trim();
+          }
+
+          updated[index] = {
+            ...updated[index],
+            description: cleanEnhanced || updated[index].description,
+            title: res.title || updated[index].title,
+            company: res.company || updated[index].company,
+            startDate: res.start_date || updated[index].startDate,
+            endDate: res.end_date || updated[index].endDate
+          };
+
+          return updated;
+        });
+        toast.success('Experience enhanced!', { id: toastId });
+      }
+    } catch (e) {
+      toast.error('Failed to enhance content.', { id: toastId });
+    } finally {
+      setEnhancingExps(prev => ({ ...prev, [index]: false }));
+    }
+  };
+
   const handleExportPdf = () => {
     setIsExporting(true);
     const originalZoom = zoom;
@@ -125,11 +248,31 @@ const ResumeBuilder = () => {
 
     // Provide enough time (800ms) for React to fully commit DOM style updates before capture
     setTimeout(() => {
-      window.print();
+      const element = document.getElementById('resume-preview-container');
+      if (element) {
+        const opt = {
+          margin: 0,
+          filename: `${personal.name || 'resume'}_exported.pdf`,
+          image: { type: 'jpeg' as const, quality: 0.98 },
+          html2canvas: { scale: 2, useCORS: true },
+          jsPDF: { unit: 'in' as const, format: 'letter' as const, orientation: 'portrait' as const }
+        };
 
-      // Restore the UI
-      setZoom(originalZoom);
-      setIsExporting(false);
+        html2pdf().set(opt).from(element).save().then(() => {
+          setZoom(originalZoom);
+          setIsExporting(false);
+          toast.success('Resume downloaded successfully!');
+        }).catch((err: unknown) => {
+          console.error('PDF export error:', err);
+          setZoom(originalZoom);
+          setIsExporting(false);
+          toast.error('Failed to export PDF');
+        });
+      } else {
+        setZoom(originalZoom);
+        setIsExporting(false);
+        toast.error('Could not find resume content to export');
+      }
     }, 800);
   };
 
@@ -164,14 +307,25 @@ const ResumeBuilder = () => {
 
   return (
     <div className="container py-6">
+      {isDemo && (
+        <div className="mb-4 rounded-md bg-warning/20 p-3 text-warning-foreground text-sm flex items-center gap-2">
+          <Lightbulb className="h-4 w-4" />
+          You are using the Demo Resume Builder. Click "Auto-Generate AI" to fill with dummy data, or explore the features. Your changes won't be saved.
+          <Link to="/register" className="ml-auto underline font-medium">Sign up to save</Link>
+        </div>
+      )}
       <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold">{t('builder.title')}</h1>
           <p className="text-xs text-muted-foreground">{t('builder.autoSaved')} · just now</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           {isFetchingResume && <span className="text-xs text-muted-foreground mr-2 self-center">Loading Data...</span>}
-          <Button variant="outline" size="sm" className="gap-1.5" onClick={handleSaveDraft} disabled={createResumeMutation.isPending || updateResumeMutation.isPending}>
+          <Button variant="outline" size="sm" className="gap-1.5" onClick={handleGenerateResume} disabled={isGenerating}>
+            <Sparkles className="h-4 w-4 text-purple-500" />
+            {isGenerating ? 'Generating...' : 'Auto-Generate AI'}
+          </Button>
+          <Button variant="outline" size="sm" className="gap-1.5" onClick={handleSaveDraft} disabled={isDemo || createResumeMutation.isPending || updateResumeMutation.isPending}>
             <Save className="h-4 w-4" />
             {createResumeMutation.isPending || updateResumeMutation.isPending ? 'Saving...' : t('builder.saveDraft')}
           </Button>
@@ -230,6 +384,12 @@ const ResumeBuilder = () => {
               </CardHeader>
               <CollapsibleContent>
                 <CardContent className="p-4 pt-0">
+                  <div className="mb-2 flex justify-end">
+                    <Button variant="ghost" size="sm" className="h-8 gap-1 text-xs text-purple-600 hover:text-purple-700 hover:bg-purple-50" onClick={handleEnhanceSummary} disabled={!summary.trim() || isEnhancingSummary}>
+                      <Sparkles className="h-3 w-3" />
+                      {isEnhancingSummary ? 'Enhancing...' : 'Optimize with AI'}
+                    </Button>
+                  </div>
                   <Textarea
                     placeholder="A brief professional summary..."
                     rows={4}
@@ -299,7 +459,13 @@ const ResumeBuilder = () => {
                         <Label className="text-xs">Currently Working</Label>
                       </div>
                       <div>
-                        <Label className="text-xs">Description</Label>
+                        <div className="mb-2 flex items-center justify-between">
+                          <Label className="text-xs">Description</Label>
+                          <Button variant="ghost" size="sm" className="h-6 gap-1 px-2 text-[10px] text-purple-600 hover:text-purple-700 hover:bg-purple-50" onClick={() => handleEnhanceExperience(i)} disabled={!exp.description.trim() || enhancingExps[i]}>
+                            <Sparkles className="h-3 w-3" />
+                            {enhancingExps[i] ? 'Enhancing...' : 'Optimize with AI'}
+                          </Button>
+                        </div>
                         <Textarea rows={3} value={exp.description} onChange={(e) => {
                           const updated = [...experiences]; updated[i] = { ...exp, description: e.target.value }; setExperiences(updated);
                         }} />
@@ -472,7 +638,15 @@ const ResumeBuilder = () => {
                       <div key={i} style={{ marginBottom: `${(8 * zoom) / 100}px` }}>
                         <div style={{ fontWeight: 600 }}>{exp.title}</div>
                         <div className="text-muted-foreground">{exp.company} {exp.startDate && `· ${exp.startDate}`}{exp.current ? ' – Present' : exp.endDate ? ` – ${exp.endDate}` : ''}</div>
-                        {exp.description && <p style={{ marginTop: `${(3 * zoom) / 100}px` }}>{exp.description}</p>}
+                        {exp.description && (
+                          <ul style={{ marginTop: `${(3 * zoom) / 100}px`, paddingLeft: `${(15 * zoom) / 100}px`, listStyleType: 'disc' }}>
+                            {exp.description.split('\n').filter(line => line.trim()).map((line, j) => (
+                              <li key={j} style={{ paddingBottom: `${(2 * zoom) / 100}px` }}>
+                                {line.replace(/^•\s*/, '').trim()}
+                              </li>
+                            ))}
+                          </ul>
+                        )}
                       </div>
                     ))}
                   </div>
@@ -501,11 +675,6 @@ const ResumeBuilder = () => {
                   </div>
                 )}
 
-                {!personal.name && !summary && skills.length === 0 && (
-                  <div className="flex h-64 items-center justify-center text-muted-foreground" style={{ fontSize: `${(14 * zoom) / 100}px` }}>
-                    Start typing to see your resume preview
-                  </div>
-                )}
               </div>
             </CardContent>
           </Card>

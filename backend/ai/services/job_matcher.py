@@ -23,7 +23,23 @@ class JobMatcherService:
         
         # Parse JSON response - add error handling as needed
         try:
-            return json.loads(response)
+            data = json.loads(response)
+            
+            # Ensure scores are integers
+            if "match_score" in data:
+                try:
+                    data["match_score"] = int(round(float(data["match_score"])))
+                except (ValueError, TypeError):
+                    pass
+            
+            if "match_breakdown" in data and isinstance(data["match_breakdown"], dict):
+                for key, val in data["match_breakdown"].items():
+                    try:
+                        data["match_breakdown"][key] = int(round(float(val)))
+                    except (ValueError, TypeError):
+                        pass
+                        
+            return data
         except json.JSONDecodeError:
             # If response isn't valid JSON, return an error
             return {

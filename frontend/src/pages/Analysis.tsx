@@ -7,9 +7,9 @@ import { Textarea } from '@/components/ui/textarea';
 import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Upload, FileText, CheckCircle, XCircle, AlertTriangle, Copy, ArrowRight, Loader2, File } from 'lucide-react';
-import { useMutation } from '@tanstack/react-query';
-import { analysisApi } from '@/lib/api-client';
+import { Upload, FileText, CheckCircle, XCircle, AlertTriangle, Copy, ArrowRight, Loader2, File as FileIcon, BookOpen } from 'lucide-react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { analysisApi, aiApi, resumeApi } from '@/lib/api-client';
 import { toast } from 'sonner';
 import { Navbar } from '@/components/Navbar';
 
@@ -20,6 +20,11 @@ interface AnalysisResult {
   strengths: string[];
   issues: string[];
   suggestions: { priority: string; text: string; suggestion: string }[];
+  predictedField?: string;
+  courses?: { title: string; url: string }[];
+  name?: string;
+  skills?: string[];
+  extractedText?: string;
 }
 
 interface AnalysisProps {
@@ -30,7 +35,22 @@ const Analysis = ({ isDemo = false }: AnalysisProps) => {
   const { t } = useLanguage();
   const [analyzed, setAnalyzed] = useState(false);
   const [resumeFile, setResumeFile] = useState<File | null>(null);
+  const [selectedResumeId, setSelectedResumeId] = useState<string>('');
   const [analysisResult, setAnalysisResult] = useState<AnalysisResult | null>(null);
+
+  const queryClient = useQueryClient();
+
+  const { data: resumesData } = useQuery({
+    queryKey: ['resumes'],
+    queryFn: resumeApi.getAll,
+    enabled: !isDemo,
+  });
+  const resumes = Array.isArray(resumesData) ? resumesData : (resumesData?.resumes || resumesData?.results || []);
+
+  const updateResumeDateMutation = useMutation({
+    mutationFn: ({ id, date }: { id: string | number, date: string }) => resumeApi.update(id, { ats_analysis_date: date }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['resumes'] })
+  });
 
   const analyzeMutation = useMutation({
     mutationFn: (data: FormData) => analysisApi.analyzeAts(data),
@@ -68,19 +88,44 @@ const Analysis = ({ isDemo = false }: AnalysisProps) => {
 
       const rawScore = data.ats_score !== undefined ? data.ats_score : data.score;
       const parsedScore = typeof rawScore === 'string' ? parseInt(rawScore, 10) : (typeof rawScore === 'number' ? rawScore : 0);
+      const predictedField = data.predicted_field || null;
 
-      const mappedResult: AnalysisResult = {
-        score: isNaN(parsedScore) ? 0 : parsedScore,
-        level: data.rating_level || data.level || 'Unknown',
-        breakdown,
-        strengths,
-        issues,
-        suggestions
+      const processResult = async () => {
+        let courses: { title: string; url: string }[] = [];
+        if (predictedField) {
+          try {
+            const courseRes = await aiApi.getCourseRecommendations({ field: predictedField, limit: 3 });
+            if (courseRes && courseRes.courses) {
+              courses = courseRes.courses;
+            }
+          } catch (e) {
+            console.error('Failed to fetch course recommendations:', e);
+          }
+        }
+
+        const mappedResult: AnalysisResult = {
+          score: isNaN(parsedScore) ? 0 : parsedScore,
+          level: data.rating_level || data.level || 'Unknown',
+          breakdown,
+          strengths,
+          issues,
+          suggestions,
+          predictedField,
+          courses,
+          name: data.name || '',
+          skills: data.skills || [],
+          extractedText: data.extracted_text || ''
+        };
+
+        setAnalysisResult(mappedResult);
+        setAnalyzed(true);
+        toast.success('Resume analyzed successfully!');
+        if (selectedResumeId && !isDemo) {
+          updateResumeDateMutation.mutate({ id: selectedResumeId, date: new Date().toISOString() });
+        }
       };
 
-      setAnalysisResult(mappedResult);
-      setAnalyzed(true);
-      toast.success('Resume analyzed successfully!');
+      processResult();
     },
     onError: (error) => {
       toast.error('Failed to analyze resume. Please try again.');
@@ -91,6 +136,7 @@ const Analysis = ({ isDemo = false }: AnalysisProps) => {
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files.length > 0) {
       setResumeFile(e.target.files[0]);
+      setSelectedResumeId('');
     }
   };
 
@@ -113,6 +159,11 @@ const Analysis = ({ isDemo = false }: AnalysisProps) => {
         ],
         suggestions: [
           { priority: 'High', text: 'Add industry-specific keywords', suggestion: 'Include keywords like "agile", "CI/CD", "microservices" in your experience section.' }
+        ],
+        predictedField: 'Web Development',
+        courses: [
+          { title: 'The Complete Full-Stack Web Development Bootcamp', url: 'https://www.udemy.com/course/the-complete-web-development-bootcamp/' },
+          { title: 'Advanced React and GraphQL', url: 'https://advancedreact.com/' }
         ]
       });
       setAnalyzed(true);
@@ -120,14 +171,23 @@ const Analysis = ({ isDemo = false }: AnalysisProps) => {
       return;
     }
 
-    if (!resumeFile) {
-      toast.warning('Please upload your resume PDF to analyze.');
+    if (!resumeFile && !selectedResumeId) {
+      toast.warning('Please upload your resume PDF or select an existing one to analyze.');
       return;
     }
-    const formData = new FormData();
-    formData.append('resume_file', resumeFile);
-    formData.append('analysis_type', 'enhanced'); // Using enhanced analysis mode as default
-    analyzeMutation.mutate(formData);
+
+    const runAnalysis = async () => {
+      const formData = new FormData();
+      if (resumeFile) {
+        formData.append('resume_file', resumeFile);
+      } else if (selectedResumeId) {
+        formData.append('resume_id', selectedResumeId);
+      }
+      formData.append('analysis_type', 'enhanced'); // Using enhanced analysis mode as default
+      analyzeMutation.mutate(formData);
+    };
+
+    runAnalysis();
   };
 
   const getPriorityColor = (p: string) => {
@@ -156,7 +216,7 @@ const Analysis = ({ isDemo = false }: AnalysisProps) => {
                     className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                     title="Upload PDF Resume"
                   />
-                  {!resumeFile ? (
+                  {(!resumeFile && !selectedResumeId) ? (
                     <>
                       <Upload className="mb-4 h-10 w-10 text-muted-foreground" />
                       <p className="mb-2 text-base font-semibold">Drag & drop your resume PDF</p>
@@ -164,13 +224,35 @@ const Analysis = ({ isDemo = false }: AnalysisProps) => {
                     </>
                   ) : (
                     <>
-                      <File className="mb-4 h-10 w-10 text-primary" />
-                      <p className="mb-2 text-base font-semibold text-primary">{resumeFile.name}</p>
-                      <p className="text-sm text-muted-foreground">{(resumeFile.size / 1024 / 1024).toFixed(2)} MB</p>
+                      <FileIcon className="mb-4 h-10 w-10 text-primary" />
+                      <p className="mb-2 text-base font-semibold text-primary">
+                        {resumeFile ? resumeFile.name : resumes.find((r: any) => r.id === selectedResumeId)?.name}
+                      </p>
+                      {resumeFile && (
+                        <p className="text-sm text-muted-foreground">{(resumeFile.size / 1024 / 1024).toFixed(2)} MB</p>
+                      )}
                       <p className="mt-4 text-xs text-muted-foreground underline">Click to choose a different file</p>
                     </>
                   )}
                 </div>
+                {!isDemo && resumes.length > 0 && (
+                  <div className="mt-4">
+                    <p className="text-sm font-medium mb-2 text-center text-muted-foreground">— or —</p>
+                    <select
+                      className="w-full flex h-10 items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+                      value={selectedResumeId}
+                      onChange={(e) => {
+                        setSelectedResumeId(e.target.value);
+                        setResumeFile(null);
+                      }}
+                    >
+                      <option value="">Select a saved resume</option>
+                      {resumes.map((r: any) => (
+                        <option key={r.id} value={r.id}>{r.name}</option>
+                      ))}
+                    </select>
+                  </div>
+                )}
               </CardContent>
             </Card>
 
@@ -309,13 +391,46 @@ const Analysis = ({ isDemo = false }: AnalysisProps) => {
             </CardContent>
           </Card>
 
+          {/* Courses */}
+          {analysisResult?.courses && analysisResult.courses.length > 0 && (
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="flex items-center gap-2 text-base">
+                  <BookOpen className="h-5 w-5 text-purple-500" />
+                  Recommended Courses
+                  {analysisResult.predictedField && <span className="text-muted-foreground text-sm font-normal ml-1">for {analysisResult.predictedField}</span>}
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {analysisResult.courses.map((course, i) => (
+                  <div key={i} className="flex flex-col sm:flex-row sm:items-center justify-between rounded-lg border border-border bg-muted/30 p-4 hover:bg-muted/50 transition-colors gap-3">
+                    <span className="text-sm font-medium">{course.title}</span>
+                    <Button variant="outline" size="sm" asChild className="shrink-0">
+                      <a href={course.url} target="_blank" rel="noopener noreferrer">View Course</a>
+                    </Button>
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
+          )}
+
           {/* Actions */}
           <div className="flex flex-wrap gap-3">
             <Button variant="outline" onClick={() => setAnalyzed(false)}>{t('analysis.another')}</Button>
             <Button asChild>
-              <Link to={isDemo ? "/register" : "/dashboard/resume-builder"}>{t('analysis.improve')}</Link>
+              <Link
+                to={isDemo ? "/register" : "/dashboard/resume-builder"}
+                state={analysisResult ? {
+                  importedData: {
+                    personal: { name: analysisResult.name || '' },
+                    skills: analysisResult.skills || [],
+                    rawText: analysisResult.extractedText || ''
+                  }
+                } : undefined}
+              >
+                {t('analysis.improve')}
+              </Link>
             </Button>
-            <Button variant="outline">{t('analysis.download')}</Button>
           </div>
         </div>
       </div>

@@ -61,7 +61,7 @@ class ResumeGeneratorService:
         # Extract JSON from response
         try:
             # First try direct parsing
-            parsed_response = json.loads(response)
+            parsed_response = json.loads(response, strict=False)
             
             # Validate the response structure
             self._validate_resume_structure(parsed_response)
@@ -76,7 +76,7 @@ class ResumeGeneratorService:
                     json_str = match.group(1)
                     # Try to balance brackets if needed
                     json_str = self._balance_json_brackets(json_str)
-                    parsed_data = json.loads(json_str)
+                    parsed_data = json.loads(json_str, strict=False)
                     
                     # Validate the structure
                     self._validate_resume_structure(parsed_data)
@@ -176,30 +176,40 @@ Return only the JSON object, no explanatory text. Dynamically handle any additio
         
         # Try to parse the JSON response
         try:
-            parsed_response = json.loads(response)
-            return {
+            parsed_response = json.loads(response, strict=False)
+            result = {
                 "original": original_content,
                 "enhanced": parsed_response.get("enhanced", response)
             }
+            for k in ["title", "company", "start_date", "end_date"]:
+                if k in parsed_response:
+                    result[k] = parsed_response[k]
+            return result
         except json.JSONDecodeError:
-            # If parsing fails, try to extract JSON using regex
+            # If parsing fails, try to extract the main strings using regex
             try:
-                json_pattern = r'(\{[\s\S]*\})'
-                match = re.search(json_pattern, response)
-                if match:
-                    json_str = match.group(1)
-                    # Try to balance brackets if needed
-                    json_str = self._balance_json_brackets(json_str)
-                    parsed = json.loads(json_str)
-                    return {
-                        "original": original_content,
-                        "enhanced": parsed.get("enhanced", response)
-                    }
-                else:
-                    return {
-                        "original": original_content,
-                        "enhanced": response
-                    }
+                result = {
+                    "original": original_content,
+                    "enhanced": response # default fallback
+                }
+                
+                # Extract "enhanced" content ignoring broken JSON structure
+                enhanced_match = re.search(r'"enhanced"\s*:\s*"(.*?)"(?:\s*\}?\s*$|"\s*,\s*")', response, re.DOTALL)
+                if enhanced_match:
+                    result["enhanced"] = enhanced_match.group(1).replace('\\n', '\n')
+                
+                # Extract optional fields
+                for k in ["title", "company", "start_date", "end_date"]:
+                    k_match = re.search(rf'"{k}"\s*:\s*"(.*?)"', response, re.DOTALL)
+                    if k_match:
+                        result[k] = k_match.group(1)
+                        
+                # Ensure we didn't just get an empty string if the regex failed, otherwise return raw response
+                if result["enhanced"] == "" and not enhanced_match:
+                     result["enhanced"] = response
+                
+                return result
+                
             except Exception:
                 return {
                     "original": original_content,
@@ -237,12 +247,25 @@ Return only the JSON object with no additional text."""
         
         instructions = {
             "professional_summary": "Create a concise yet compelling professional summary that highlights the candidate's core strengths, experience level, and career goals in about 3-4 sentences.",
-            "work_experience": "Transform these work experience descriptions into achievement-oriented bullet points that quantify results when possible. Start with strong action verbs and focus on impact.",
+            "work_experience": "Transform these work experience descriptions into achievement-oriented bullet points that quantify results when possible. Format the output elegantly as bullet points separated by newlines (do not combine into a single block). Also, extract the job title, company, start date, and end date if they are present in the text.",
             "skills": "Organize these skills into logical categories and prioritize the most relevant ones for the candidate's target role. Add any complementary skills that would strengthen their profile.",
             "achievements": "Enhance descriptions to emphasize impact and relevance.",
             "certificates": "Refine to highlight credibility and relevance of certifications."
         }
         
+        json_format = """{
+    "enhanced": "your enhanced content here (bullet points separated by newlines)"
+}"""
+        
+        if section_type == "work_experience":
+            json_format = """{
+    "title": "extracted job title or empty string",
+    "company": "extracted company or empty string",
+    "start_date": "extracted start date or empty string",
+    "end_date": "extracted end date or empty string",
+    "enhanced": "your enhanced content here (bullet points separated by newlines)"
+}"""
+
         specific_instructions = instructions.get(section_type, "Improve this content to be more effective and professional.")
         
         prompt = f"""
@@ -252,10 +275,8 @@ Return only the JSON object with no additional text."""
 ORIGINAL CONTENT:
 {original_content}
 
-Return the enhanced content in valid JSON format as:
-{{
-    "enhanced": "your enhanced content here"
-}}
+Return the enhanced content in valid JSON format exactly like this:
+{json_format}
         
 Important: Provide ONLY the valid JSON with no explanations or additional commentary.
 """

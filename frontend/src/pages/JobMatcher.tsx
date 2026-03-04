@@ -7,9 +7,9 @@ import { Textarea } from '@/components/ui/textarea';
 import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Upload, CheckCircle, XCircle, TrendingUp, ArrowRight, Loader2, File } from 'lucide-react';
-import { useMutation } from '@tanstack/react-query';
-import { analysisApi } from '@/lib/api-client';
+import { Upload, CheckCircle, XCircle, TrendingUp, ArrowRight, Loader2, File as FileIcon } from 'lucide-react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { analysisApi, resumeApi } from '@/lib/api-client';
 import { toast } from 'sonner';
 import { Navbar } from '@/components/Navbar';
 
@@ -54,7 +54,7 @@ class RenderErrorBoundary extends React.Component<{ children: React.ReactNode },
         <div className="p-8 bg-destructive/10 border border-destructive rounded-lg m-8 overflow-auto break-all">
           <h2 className="font-bold text-destructive mb-4">React Render Crash Captured</h2>
           <pre className="text-xs">{String(this.state.error?.stack || this.state.error)}</pre>
-          <pre className="text-xs mt-4 bg-muted p-4">JSON Dump: {JSON.stringify(window.lastMatchData, null, 2)}</pre>
+          <pre className="text-xs mt-4 bg-muted p-4">JSON Dump: {JSON.stringify((window as any).lastMatchData, null, 2)}</pre>
         </div>
       );
     }
@@ -70,8 +70,23 @@ const JobMatcher = ({ isDemo = false }: JobMatcherProps) => {
   const { t } = useLanguage();
   const [matched, setMatched] = useState(false);
   const [resumeFile, setResumeFile] = useState<File | null>(null);
+  const [selectedResumeId, setSelectedResumeId] = useState<string>('');
   const [jobDesc, setJobDesc] = useState('');
   const [matchResult, setMatchResult] = useState<JobMatchResult | null>(null);
+
+  const queryClient = useQueryClient();
+
+  const { data: resumesData } = useQuery({
+    queryKey: ['resumes'],
+    queryFn: resumeApi.getAll,
+    enabled: !isDemo,
+  });
+  const resumes = Array.isArray(resumesData) ? resumesData : (resumesData?.resumes || resumesData?.results || []);
+
+  const updateResumeDateMutation = useMutation({
+    mutationFn: ({ id, date }: { id: string | number, date: string }) => resumeApi.update(id, { job_match_date: date }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['resumes'] })
+  });
 
   const matchMutation = useMutation({
     mutationFn: (data: FormData) => analysisApi.analyzeJobMatch(data),
@@ -81,6 +96,9 @@ const JobMatcher = ({ isDemo = false }: JobMatcherProps) => {
       // Normally we'd map backend fields to the frontend expected fields here
       setMatched(true);
       toast.success('Job match analysis complete!');
+      if (selectedResumeId && !isDemo) {
+        updateResumeDateMutation.mutate({ id: selectedResumeId, date: new Date().toISOString() });
+      }
     },
     onError: (error) => {
       toast.error('Failed to analyze job match. Please try again.');
@@ -91,6 +109,7 @@ const JobMatcher = ({ isDemo = false }: JobMatcherProps) => {
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files.length > 0) {
       setResumeFile(e.target.files[0]);
+      setSelectedResumeId('');
     }
   };
 
@@ -122,18 +141,27 @@ const JobMatcher = ({ isDemo = false }: JobMatcherProps) => {
       return;
     }
 
-    if (!resumeFile) {
-      toast.warning('Please upload your resume PDF to match.');
+    if (!resumeFile && !selectedResumeId) {
+      toast.warning('Please upload your resume PDF or select an existing one to match.');
       return;
     }
     if (!jobDesc.trim()) {
       toast.warning('Please enter the target job description.');
       return;
     }
-    const formData = new FormData();
-    formData.append('resume_file', resumeFile);
-    formData.append('job_description', jobDesc);
-    matchMutation.mutate(formData);
+
+    const runMatch = async () => {
+      const formData = new FormData();
+      if (resumeFile) {
+        formData.append('resume_file', resumeFile);
+      } else if (selectedResumeId) {
+        formData.append('resume_id', selectedResumeId);
+      }
+      formData.append('job_description', jobDesc);
+      matchMutation.mutate(formData);
+    };
+
+    runMatch();
   };
 
   if (!matched) {
@@ -156,7 +184,7 @@ const JobMatcher = ({ isDemo = false }: JobMatcherProps) => {
                     className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                     title="Upload PDF Resume"
                   />
-                  {!resumeFile ? (
+                  {(!resumeFile && !selectedResumeId) ? (
                     <>
                       <Upload className="mb-4 h-10 w-10 text-muted-foreground" />
                       <p className="mb-2 text-base font-semibold">Drag & drop your resume PDF</p>
@@ -164,13 +192,35 @@ const JobMatcher = ({ isDemo = false }: JobMatcherProps) => {
                     </>
                   ) : (
                     <>
-                      <File className="mb-4 h-10 w-10 text-primary" />
-                      <p className="mb-2 text-base font-semibold text-primary">{resumeFile.name}</p>
-                      <p className="text-sm text-muted-foreground">{(resumeFile.size / 1024 / 1024).toFixed(2)} MB</p>
+                      <FileIcon className="mb-4 h-10 w-10 text-primary" />
+                      <p className="mb-2 text-base font-semibold text-primary">
+                        {resumeFile ? resumeFile.name : resumes.find((r: any) => r.id === selectedResumeId)?.name}
+                      </p>
+                      {resumeFile && (
+                        <p className="text-sm text-muted-foreground">{(resumeFile.size / 1024 / 1024).toFixed(2)} MB</p>
+                      )}
                       <p className="mt-4 text-xs text-muted-foreground underline">Click to choose a different file</p>
                     </>
                   )}
                 </div>
+                {!isDemo && resumes.length > 0 && (
+                  <div className="mt-4">
+                    <p className="text-sm font-medium mb-2 text-center text-muted-foreground">— or —</p>
+                    <select
+                      className="w-full flex h-10 items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+                      value={selectedResumeId}
+                      onChange={(e) => {
+                        setSelectedResumeId(e.target.value);
+                        setResumeFile(null);
+                      }}
+                    >
+                      <option value="">Select a saved resume</option>
+                      {resumes.map((r: any) => (
+                        <option key={r.id} value={r.id}>{r.name}</option>
+                      ))}
+                    </select>
+                  </div>
+                )}
               </CardContent>
             </Card>
 

@@ -75,7 +75,9 @@ class ResumeDetailView(APIView):
                 "id": resume.id,
                 "name": resume.name,
                 "content": resume.content,
-                "created_at": resume.created_at
+                "created_at": resume.created_at,
+                "ats_analysis_date": resume.ats_analysis_date,
+                "job_match_date": resume.job_match_date
             })
         except Resume.DoesNotExist:
             return Response({"error": "Resume not found."}, status=status.HTTP_404_NOT_FOUND)
@@ -85,6 +87,12 @@ class ResumeDetailView(APIView):
             resume = Resume.objects.get(id=resume_id, user=request.user)
             name = request.data.get("name", resume.name)
             content = request.data.get("content", resume.content)
+            
+            # Optionally update dates if provided
+            if "ats_analysis_date" in request.data:
+                resume.ats_analysis_date = request.data["ats_analysis_date"]
+            if "job_match_date" in request.data:
+                resume.job_match_date = request.data["job_match_date"]
             
             resume.name = name
             resume.content = content
@@ -113,7 +121,7 @@ class ResumeListView(APIView):
     def get(self, request):
         resumes = Resume.objects.filter(user=request.user)
         data = [
-            {"id": r.id, "name": r.name, "content": r.content, "created_at": r.created_at} for r in resumes
+            {"id": r.id, "name": r.name, "content": r.content, "created_at": r.created_at, "ats_analysis_date": r.ats_analysis_date, "job_match_date": r.job_match_date} for r in resumes
         ]
         return Response({"resumes": data})
 

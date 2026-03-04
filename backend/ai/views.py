@@ -188,39 +188,53 @@ class AnalyzeResumeView(APIView):
                     status=status.HTTP_400_BAD_REQUEST
                 )
             
-            if not resume_file:
+            resume_content = None
+            resume_id = request.data.get('resume_id')
+            
+            if resume_id:
+                try:
+                    resume = Resume.objects.get(id=resume_id, user=request.user)
+                    resume_content = resume.content
+                except Resume.DoesNotExist:
+                    pass
+            
+            if not resume_content and not resume_file:
                 return Response(
-                    {"error": "Resume file is required"},
+                    {"error": "Resume file or valid resume_id is required"},
                     status=status.HTTP_400_BAD_REQUEST
                 )
                 
-            # Check file extension and content type
-            if not resume_file.name.lower().endswith('.pdf') or resume_file.content_type != 'application/pdf':
-                return Response(
-                    {"error": "Only PDF files are supported"},
-                    status=status.HTTP_400_BAD_REQUEST
-                )
+            if resume_file:
+                # Check file extension and content type
+                if not resume_file.name.lower().endswith('.pdf') or resume_file.content_type != 'application/pdf':
+                    return Response(
+                        {"error": "Only PDF files are supported"},
+                        status=status.HTTP_400_BAD_REQUEST
+                    )
+                
+                # Check file size (max 5MB)
+                max_size = 5 * 1024 * 1024  # 5MB in bytes
+                if resume_file.size > max_size:
+                    return Response(
+                        {"error": "File size exceeds 5MB limit"},
+                        status=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE
+                    )
             
-            # Check file size (max 5MB)
-            max_size = 5 * 1024 * 1024  # 5MB in bytes
-            if resume_file.size > max_size:
-                return Response(
-                    {"error": "File size exceeds 5MB limit"},
-                    status=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE
-                )
-            
-            # Save file to temporary directory
-            temp_dir = tempfile.gettempdir()
-            temp_file_path = os.path.join(temp_dir, f"{uuid.uuid4()}.pdf")
-            
-            with open(temp_file_path, 'wb+') as destination:
-                for chunk in resume_file.chunks():
-                    destination.write(chunk)
-            
-            # Analyze resume
             ats_service = ATSService()
-            analysis_result = ats_service.analyze_resume(
-                temp_file_path,
+            temp_file_path = None
+            if resume_file:
+                # Save file to temporary directory
+                temp_dir = tempfile.gettempdir()
+                temp_file_path = os.path.join(temp_dir, f"{uuid.uuid4()}.pdf")
+                
+                with open(temp_file_path, 'wb+') as destination:
+                    for chunk in resume_file.chunks():
+                        destination.write(chunk)
+                resume_content = ats_service.pdf_reader(temp_file_path)
+            
+            # Analyze resume (we updated analyze_resume logic or we can just pass the parsed text directly instead of the path, but the existing API of analyze_resume expects a path. Wait, we need to modify ATSService.analyze_resume to accept parsed text directly as a keyword argument or alternative method. Let's do that in a separate replacement chunk for ats_service.py)
+            analysis_result = ats_service.analyze_resume_text(
+                resume_content,
                 analysis_type=analysis_type,
                 extract_skills=True,
                 verbose=verbose
@@ -228,16 +242,22 @@ class AnalyzeResumeView(APIView):
             
             # Check for errors in analysis_result
             if "error" in analysis_result:
+                if temp_file_path:
+                    try:
+                        os.remove(temp_file_path)
+                    except:
+                        pass
                 return Response(
                     analysis_result,
                     status=status.HTTP_500_INTERNAL_SERVER_ERROR
                 )
             
             # Clean up temporary file
-            try:
-                os.remove(temp_file_path)
-            except Exception as e:
-                print(f"Failed to clean up temporary file: {e}")
+            if temp_file_path:
+                try:
+                    os.remove(temp_file_path)
+                except Exception as e:
+                    print(f"Failed to clean up temporary file: {e}")
             
             return Response(analysis_result, status=status.HTTP_200_OK)
             
@@ -562,36 +582,51 @@ class JobMatchAnalysisView(APIView):
             job_description = request.data.get('job_description')
             
             # Validate inputs
-            if not resume_file or not job_description:
+            resume_id = request.data.get('resume_id')
+            resume_content = None
+            if resume_id:
+                try:
+                    resume = Resume.objects.get(id=resume_id, user=request.user)
+                    resume_content = resume.content
+                except Resume.DoesNotExist:
+                    pass
+                    
+            if not resume_content and not resume_file:
                 return Response(
-                    {"error": "Resume file and job description are required"},
+                    {"error": "Resume file or valid resume_id is required"},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+            if not job_description:
+                return Response(
+                    {"error": "Job description is required"},
                     status=status.HTTP_400_BAD_REQUEST
                 )
 
-            # Check file extension and content type
-            if not resume_file.name.lower().endswith('.pdf') or resume_file.content_type != 'application/pdf':
-                return Response(
-                    {"error": "Only PDF files are supported"},
-                    status=status.HTTP_400_BAD_REQUEST
-                )
+            temp_file_path = None
+            if resume_file:
+                # Check file extension and content type
+                if not resume_file.name.lower().endswith('.pdf') or resume_file.content_type != 'application/pdf':
+                    return Response(
+                        {"error": "Only PDF files are supported"},
+                        status=status.HTTP_400_BAD_REQUEST
+                    )
 
-            # Save file to temporary directory
-            temp_dir = tempfile.gettempdir()
-            temp_file_path = os.path.join(temp_dir, f"{uuid.uuid4()}.pdf")
-            
-            with open(temp_file_path, 'wb+') as destination:
-                for chunk in resume_file.chunks():
-                    destination.write(chunk)
-            
-            # Extract Text from PDF
-            ats_service = ATSService()
-            resume_content = ats_service.pdf_reader(temp_file_path)
-
-            # Clean up temporary file
-            try:
-                os.remove(temp_file_path)
-            except Exception as e:
-                print(f"Failed to clean up temporary file: {e}")
+                # Save file to temporary directory
+                temp_dir = tempfile.gettempdir()
+                temp_file_path = os.path.join(temp_dir, f"{uuid.uuid4()}.pdf")
+                
+                with open(temp_file_path, 'wb+') as destination:
+                    for chunk in resume_file.chunks():
+                        destination.write(chunk)
+                
+                # Extract Text from PDF
+                ats_service = ATSService()
+                resume_content = ats_service.pdf_reader(temp_file_path)
+            if temp_file_path:
+                try:
+                    os.remove(temp_file_path)
+                except Exception as e:
+                    print(f"Failed to clean up temporary file: {e}")
             
             # Perform job match analysis
             job_matcher = JobMatcherService()

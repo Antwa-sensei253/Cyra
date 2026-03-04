@@ -7,6 +7,8 @@ class Resume(models.Model):
     file = models.FileField(upload_to='resumes/', null=True, blank=True)
     content = models.TextField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
+    ats_analysis_date = models.DateTimeField(null=True, blank=True)
+    job_match_date = models.DateTimeField(null=True, blank=True)
 
     def __str__(self):
         return f"{self.user.username} - {self.name}"

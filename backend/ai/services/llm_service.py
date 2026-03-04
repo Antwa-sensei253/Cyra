@@ -26,9 +26,9 @@ class LLMService:
         raw_content = raw_content.strip()
         
         # Try direct parsing first
+        # We use strict=False to allow literal newlines inside string values (which the LLM often generates)
         try:
-            # Attempt to parse the entire content as JSON
-            json.loads(raw_content)
+            json.loads(raw_content, strict=False)
             return raw_content
         except json.JSONDecodeError:
             pass
@@ -38,46 +38,39 @@ class LLMService:
         try:
             # Use a balanced bracket counter to detect and fix unbalanced brackets
             fixed_content = self._balance_json_brackets(raw_content)
-            json.loads(fixed_content)
+            json.loads(fixed_content, strict=False)
             return fixed_content
         except json.JSONDecodeError:
             pass
         
-        # Remove common prefixes and markdown
-        clean_content = re.sub(r'^.*?(\{.*\}).*$', r'\1', raw_content, flags=re.DOTALL | re.MULTILINE)
-        clean_content = re.sub(r'\*\*.*?\*\*', '', clean_content)
-        clean_content = clean_content.strip()
+        # Remove common markdown blocks safely
+        raw_content = raw_content.replace('```json', '').replace('```', '').strip()
         
+        # Safely extract the outermost braces using string indexing instead of regex (prevents catastrophic backtracking)
+        start_idx = raw_content.find('{')
+        end_idx = raw_content.rfind('}')
+        
+        if start_idx != -1 and end_idx != -1 and end_idx > start_idx:
+            clean_content = raw_content[start_idx:end_idx+1]
+        else:
+            clean_content = raw_content
+            
         # Try parsing the cleaned content
         try:
-            # Validate the extracted JSON
-            json.loads(clean_content)
+            # Validate the extracted JSON (allow control chars like unescaped \n)
+            json.loads(clean_content, strict=False)
             return clean_content
         except json.JSONDecodeError:
             # Try to balance brackets in the cleaned content
             try:
                 fixed_clean_content = self._balance_json_brackets(clean_content)
-                json.loads(fixed_clean_content)
+                json.loads(fixed_clean_content, strict=False)
                 return fixed_clean_content
             except json.JSONDecodeError:
                 pass
         
-        # Last resort: use regex to find potential JSON-like strings
-        try:
-            # Find text that starts with '{' and ends with '}', containing what looks like a JSON structure
-            json_match = re.search(r'\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\}', raw_content)
-            
-            if json_match:
-                json_str = json_match.group(0)
-                # Try to fix structural issues
-                json_str = self._balance_json_brackets(json_str)
-                json.loads(json_str)
-                return json_str
-        except (ValueError, json.JSONDecodeError):
-            pass
-        
-        # If no valid JSON is found, raise an exception
-        raise ValueError(f"No valid JSON could be extracted from the response: {raw_content}")
+        # If no valid JSON is found, fallback to returning the raw content
+        return raw_content
 
     def _balance_json_brackets(self, json_str):
         """
@@ -142,7 +135,7 @@ class LLMService:
         }
         
         try:
-            response = requests.post(self.api_url, headers=headers, json=payload)
+            response = requests.post(self.api_url, headers=headers, json=payload, timeout=30)
             response.raise_for_status()  # Raise exception for 4XX/5XX responses
             
             # Extract the content from the response
@@ -160,6 +153,6 @@ class LLMService:
                 print(f"Response: {e.response.text}")
             raise Exception(f"Failed to communicate with Groq API: {str(e)}")
         
-        except (KeyError, json.JSONDecodeError, ValueError) as e:
+        except Exception as e:
             print(f"Failed to parse JSON response: {str(e)}")
             raise Exception(f"Failed to parse AI response: {str(e)}")

@@ -169,13 +169,17 @@ const Profile = () => {
         resumes: savedResumes
       };
 
-      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(exportObject, null, 2));
+      const jsonString = JSON.stringify(exportObject, null, 2);
+      const blob = new Blob([jsonString], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+
       const downloadAnchorNode = document.createElement('a');
-      downloadAnchorNode.href = dataStr;
+      downloadAnchorNode.href = url;
       downloadAnchorNode.download = "cyra_user_data_export.json";
       document.body.appendChild(downloadAnchorNode);
       downloadAnchorNode.click();
       document.body.removeChild(downloadAnchorNode);
+      URL.revokeObjectURL(url);
 
       toast.success("User Data exported successfully!");
     } catch (e) {

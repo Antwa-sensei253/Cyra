@@ -10,6 +10,19 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { resumeApi } from '@/lib/api-client';
 import { toast } from 'sonner';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Input } from '@/components/ui/input';
+import { Check, X } from 'lucide-react';
+
+// Helper function to safely extract the subtitle from raw JSON content
+const getResumeSubtitle = (contentStr?: string): string => {
+  if (!contentStr) return 'No title set';
+  try {
+    const parsed = JSON.parse(contentStr);
+    return parsed?.experiences?.[0]?.title || parsed?.personal?.name || 'No title set';
+  } catch (e) {
+    return 'No title set';
+  }
+};
 
 const Dashboard = () => {
   const { t } = useLanguage();
@@ -28,6 +41,21 @@ const Dashboard = () => {
     },
     onError: () => {
       toast.error('Failed to delete resume.');
+    }
+  });
+
+  const [editingId, setEditingId] = useState<string | number | null>(null);
+  const [editName, setEditName] = useState("");
+
+  const updateResumeMutation = useMutation({
+    mutationFn: ({ id, name }: { id: string | number, name: string }) => resumeApi.update(id, { name }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['resumes'] });
+      setEditingId(null);
+      toast.success('Resume renamed successfully!');
+    },
+    onError: () => {
+      toast.error('Failed to rename resume.');
     }
   });
 
@@ -92,7 +120,7 @@ const Dashboard = () => {
         </Card>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {resumes.map((resume: { id: string | number, name: string, content?: string, created_at: string }) => (
+          {resumes.map((resume: { id: string | number, name: string, content?: string, created_at: string, ats_analysis_date?: string, job_match_date?: string }) => (
             <Card key={resume.id} className="group relative overflow-hidden transition-all hover:shadow-card-hover">
               <CardHeader className="pb-3">
                 <div className="flex items-start justify-between">
@@ -100,18 +128,81 @@ const Dashboard = () => {
                     <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10">
                       <FileText className="h-5 w-5 text-primary" />
                     </div>
-                    <div>
-                      <CardTitle className="text-sm font-semibold">{resume.name}</CardTitle>
-                      <p className="text-xs text-muted-foreground">
-                        {(() => {
-                          try {
-                            const parsed = JSON.parse(resume.content || '{}');
-                            return parsed?.experiences?.[0]?.title || parsed?.personal?.name || 'No title set';
-                          } catch (e) {
-                            return 'No title set';
-                          }
-                        })()}
-                      </p>
+                    <div className="flex-1 w-full truncate pr-2">
+                      {editingId === resume.id ? (
+                        <div className="flex items-center gap-1 mt-1">
+                          <Input 
+                            value={editName}
+                            onChange={(e) => setEditName(e.target.value)}
+                            className="h-7 text-sm py-0 px-2 w-full min-w-[100px]"
+                            autoFocus
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                if (editName.trim()) {
+                                  updateResumeMutation.mutate({ id: resume.id, name: editName });
+                                }
+                              } else if (e.key === 'Escape') {
+                                setEditingId(null);
+                              }
+                            }}
+                            onClick={(e) => e.stopPropagation()}
+                          />
+                          <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            className="h-7 w-7 shrink-0 text-success hover:bg-success hover:text-success-foreground"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              if (editName.trim()) {
+                                updateResumeMutation.mutate({ id: resume.id, name: editName });
+                              }
+                            }}
+                          >
+                            <Check className="h-4 w-4" />
+                          </Button>
+                          <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            className="h-7 w-7 shrink-0"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              setEditingId(null);
+                            }}
+                          >
+                            <X className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      ) : (
+                        <div className="group/title flex items-center gap-2">
+                          <CardTitle className="text-sm font-semibold truncate" title={resume.name}>
+                            {resume.name}
+                          </CardTitle>
+                          <Button 
+                            title="Rename Resume"
+                            variant="ghost" 
+                            size="icon" 
+                            className="h-5 w-5 opacity-0 group-hover/title:opacity-100 transition-opacity p-0"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              setEditingId(resume.id);
+                              setEditName(resume.name);
+                            }}
+                          >
+                            <Edit className="h-3 w-3" />
+                          </Button>
+                        </div>
+                      )}
+                      
+                      {editingId !== resume.id && (
+                        <p className="text-xs text-muted-foreground truncate" title={getResumeSubtitle(resume.content)}>
+                          {getResumeSubtitle(resume.content)}
+                        </p>
+                      )}
                     </div>
                   </div>
                   <Button
@@ -130,12 +221,23 @@ const Dashboard = () => {
                 </div>
               </CardHeader>
               <CardContent className="space-y-3">
-                <div className="flex flex-col gap-1">
-                  <span className="text-xs text-muted-foreground">Resume ID: {resume.id}</span>
-                </div>
-                <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                  <Calendar className="h-3 w-3" />
-                  {new Date(resume.created_at).toLocaleDateString()}
+                <div className="flex flex-col gap-1 text-xs text-muted-foreground">
+                  <div className="flex items-center gap-1">
+                    <Calendar className="h-3 w-3" />
+                    Created: {new Date(resume.created_at).toLocaleDateString()}
+                  </div>
+                  {resume.ats_analysis_date && (
+                    <div className="flex items-center gap-1 text-primary">
+                      <Calendar className="h-3 w-3" />
+                      ATS Analyzed: {new Date(resume.ats_analysis_date).toLocaleDateString()}
+                    </div>
+                  )}
+                  {resume.job_match_date && (
+                    <div className="flex items-center gap-1 text-primary">
+                      <Calendar className="h-3 w-3" />
+                      Job Matched: {new Date(resume.job_match_date).toLocaleDateString()}
+                    </div>
+                  )}
                 </div>
                 <div className="flex gap-2 pt-1">
                   <Button asChild variant="outline" size="sm" className="flex-1 gap-1">
