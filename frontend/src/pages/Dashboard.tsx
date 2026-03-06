@@ -13,6 +13,22 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Input } from '@/components/ui/input';
 import { Check, X } from 'lucide-react';
 import { Resume, ResumeData } from '@/types/resume';
+import { motion } from 'framer-motion';
+
+const container: any = {
+  hidden: { opacity: 0 },
+  show: {
+    opacity: 1,
+    transition: {
+      staggerChildren: 0.1
+    }
+  }
+};
+
+const item: any = {
+  hidden: { y: 20, opacity: 0 },
+  show: { y: 0, opacity: 1, transition: { type: "spring", stiffness: 300, damping: 24 } }
+};
 
 // Helper function to safely extract the subtitle from raw JSON content
 const getResumeSubtitle = (contentStr?: string): string => {
@@ -76,11 +92,11 @@ const Dashboard = () => {
   };
 
   return (
-    <div className="container py-8">
-      <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div className="container max-w-[1400px] py-12 md:py-20">
+      <div className="mb-12 flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold">{t('dashboard.title')}</h1>
-          <p className="text-sm text-muted-foreground">{t('dashboard.subtitle')}</p>
+          <h1 className="text-4xl font-extrabold tracking-tight mb-2">{t('dashboard.title')}</h1>
+          <p className="text-lg text-muted-foreground">{t('dashboard.subtitle')}</p>
         </div>
         <Button asChild className="gap-2">
           <Link to="/dashboard/resume-builder">
@@ -90,10 +106,10 @@ const Dashboard = () => {
         </Button>
       </div>
 
-      <h2 className="mb-4 text-lg font-semibold">{t('dashboard.myResumes')}</h2>
+      <h2 className="mb-6 text-2xl font-bold">{t('dashboard.myResumes')}</h2>
 
       {isLoading ? (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {[1, 2, 3].map((i) => (
             <Card key={i} className="overflow-hidden">
               <CardHeader className="pb-3">
@@ -120,148 +136,155 @@ const Dashboard = () => {
           </Button>
         </Card>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <motion.div
+          variants={container}
+          initial="hidden"
+          animate="show"
+          className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+        >
           {resumes.map((resume: Resume) => (
-            <Card key={resume.id} className="group relative overflow-hidden transition-all hover:shadow-card-hover">
-              <CardHeader className="pb-3">
-                <div className="flex items-start justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10">
-                      <FileText className="h-5 w-5 text-primary" />
-                    </div>
-                    <div className="flex-1 w-full truncate pr-2">
-                      {editingId === resume.id ? (
-                        <div className="flex items-center gap-1 mt-1">
-                          <Input
-                            value={editName}
-                            onChange={(e) => setEditName(e.target.value)}
-                            className="h-7 text-sm py-0 px-2 w-full min-w-[100px]"
-                            autoFocus
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter') {
+            <motion.div key={resume.id} variants={item}>
+              <Card className="glass-card group relative overflow-hidden transition-all hover:shadow-card-hover">
+                <CardHeader className="pb-3">
+                  <div className="flex items-start justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10">
+                        <FileText className="h-5 w-5 text-primary" />
+                      </div>
+                      <div className="flex-1 w-full truncate pr-2">
+                        {editingId === resume.id ? (
+                          <div className="flex items-center gap-1 mt-1">
+                            <Input
+                              value={editName}
+                              onChange={(e) => setEditName(e.target.value)}
+                              className="h-7 text-sm py-0 px-2 w-full min-w-[100px]"
+                              autoFocus
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter') {
+                                  e.preventDefault();
+                                  e.stopPropagation();
+                                  if (editName.trim()) {
+                                    updateResumeMutation.mutate({ id: resume.id, name: editName });
+                                  }
+                                } else if (e.key === 'Escape') {
+                                  setEditingId(null);
+                                }
+                              }}
+                              onClick={(e) => e.stopPropagation()}
+                            />
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-7 w-7 shrink-0 text-success hover:bg-success hover:text-success-foreground"
+                              onClick={(e) => {
                                 e.preventDefault();
                                 e.stopPropagation();
                                 if (editName.trim()) {
                                   updateResumeMutation.mutate({ id: resume.id, name: editName });
                                 }
-                              } else if (e.key === 'Escape') {
+                              }}
+                            >
+                              <Check className="h-4 w-4" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-7 w-7 shrink-0"
+                              onClick={(e) => {
+                                e.preventDefault();
+                                e.stopPropagation();
                                 setEditingId(null);
-                              }
-                            }}
-                            onClick={(e) => e.stopPropagation()}
-                          />
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-7 w-7 shrink-0 text-success hover:bg-success hover:text-success-foreground"
-                            onClick={(e) => {
-                              e.preventDefault();
-                              e.stopPropagation();
-                              if (editName.trim()) {
-                                updateResumeMutation.mutate({ id: resume.id, name: editName });
-                              }
-                            }}
-                          >
-                            <Check className="h-4 w-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-7 w-7 shrink-0"
-                            onClick={(e) => {
-                              e.preventDefault();
-                              e.stopPropagation();
-                              setEditingId(null);
-                            }}
-                          >
-                            <X className="h-4 w-4" />
-                          </Button>
-                        </div>
-                      ) : (
-                        <div className="group/title flex items-center gap-2">
-                          <CardTitle className="text-sm font-semibold truncate" title={resume.name}>
-                            {resume.name}
-                          </CardTitle>
-                          <Button
-                            title="Rename Resume"
-                            variant="ghost"
-                            size="icon"
-                            className="h-5 w-5 opacity-0 group-hover/title:opacity-100 transition-opacity p-0"
-                            onClick={(e) => {
-                              e.preventDefault();
-                              e.stopPropagation();
-                              setEditingId(resume.id);
-                              setEditName(resume.name);
-                            }}
-                          >
-                            <Edit className="h-3 w-3" />
-                          </Button>
-                        </div>
-                      )}
+                              }}
+                            >
+                              <X className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        ) : (
+                          <div className="group/title flex items-center gap-2">
+                            <CardTitle className="text-sm font-semibold truncate" title={resume.name}>
+                              {resume.name}
+                            </CardTitle>
+                            <Button
+                              title="Rename Resume"
+                              variant="ghost"
+                              size="icon"
+                              className="h-5 w-5 opacity-0 group-hover/title:opacity-100 transition-opacity p-0"
+                              onClick={(e) => {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                setEditingId(resume.id);
+                                setEditName(resume.name);
+                              }}
+                            >
+                              <Edit className="h-3 w-3" />
+                            </Button>
+                          </div>
+                        )}
 
-                      {editingId !== resume.id && (
-                        <p className="text-xs text-muted-foreground truncate" title={getResumeSubtitle(resume.content)}>
-                          {getResumeSubtitle(resume.content)}
-                        </p>
-                      )}
+                        {editingId !== resume.id && (
+                          <p className="text-xs text-muted-foreground truncate" title={getResumeSubtitle(resume.content)}>
+                            {getResumeSubtitle(resume.content)}
+                          </p>
+                        )}
+                      </div>
                     </div>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        deleteResumeMutation.mutate(resume.id);
+                      }}
+                      className="h-8 w-8 p-0 text-muted-foreground hover:bg-destructive hover:text-destructive-foreground"
+                      disabled={deleteResumeMutation.isPending}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
                   </div>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      deleteResumeMutation.mutate(resume.id);
-                    }}
-                    className="h-8 w-8 p-0 text-muted-foreground hover:bg-destructive hover:text-destructive-foreground"
-                    disabled={deleteResumeMutation.isPending}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                </div>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                <div className="flex flex-col gap-1 text-xs text-muted-foreground">
-                  <div className="flex items-center gap-1">
-                    <Calendar className="h-3 w-3" />
-                    Created: {new Date(resume.created_at).toLocaleDateString()}
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  <div className="flex flex-col gap-1 text-xs text-muted-foreground">
+                    <div className="flex items-center gap-1">
+                      <Calendar className="h-3 w-3" />
+                      Created: {new Date(resume.created_at).toLocaleDateString()}
+                    </div>
+                    {resume.ats_analysis_date && (
+                      <div className="flex items-center gap-1 text-primary">
+                        <Calendar className="h-3 w-3" />
+                        ATS Analyzed: {new Date(resume.ats_analysis_date).toLocaleDateString()}
+                        {typeof resume.ats_score === 'number' && (
+                          <Badge variant="outline" className="ml-2 text-[10px] h-4 leading-none">
+                            Score: {resume.ats_score}%
+                          </Badge>
+                        )}
+                      </div>
+                    )}
+                    {resume.job_match_date && (
+                      <div className="flex items-center gap-1 text-primary">
+                        <Calendar className="h-3 w-3" />
+                        Job Matched: {new Date(resume.job_match_date).toLocaleDateString()}
+                        {typeof resume.job_match_score === 'number' && (
+                          <Badge variant="outline" className="ml-2 text-[10px] h-4 leading-none">
+                            Match: {resume.job_match_score}%
+                          </Badge>
+                        )}
+                      </div>
+                    )}
                   </div>
-                  {resume.ats_analysis_date && (
-                    <div className="flex items-center gap-1 text-primary">
-                      <Calendar className="h-3 w-3" />
-                      ATS Analyzed: {new Date(resume.ats_analysis_date).toLocaleDateString()}
-                      {typeof resume.ats_score === 'number' && (
-                        <Badge variant="outline" className="ml-2 text-[10px] h-4 leading-none">
-                          Score: {resume.ats_score}%
-                        </Badge>
-                      )}
-                    </div>
-                  )}
-                  {resume.job_match_date && (
-                    <div className="flex items-center gap-1 text-primary">
-                      <Calendar className="h-3 w-3" />
-                      Job Matched: {new Date(resume.job_match_date).toLocaleDateString()}
-                      {typeof resume.job_match_score === 'number' && (
-                        <Badge variant="outline" className="ml-2 text-[10px] h-4 leading-none">
-                          Match: {resume.job_match_score}%
-                        </Badge>
-                      )}
-                    </div>
-                  )}
-                </div>
-                <div className="flex gap-2 pt-1">
-                  <Button asChild variant="outline" size="sm" className="flex-1 gap-1">
-                    <Link to={`/dashboard/resume-builder/${resume.id}`}>
-                      <Edit className="h-3 w-3" />
-                      {t('common.edit')}
-                    </Link>
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
+                  <div className="flex gap-2 pt-1">
+                    <Button asChild variant="outline" size="sm" className="flex-1 gap-1">
+                      <Link to={`/dashboard/resume-builder/${resume.id}`}>
+                        <Edit className="h-3 w-3" />
+                        {t('common.edit')}
+                      </Link>
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            </motion.div>
           ))}
-        </div>
+        </motion.div>
       )}
     </div>
   );

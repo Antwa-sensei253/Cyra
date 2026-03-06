@@ -176,7 +176,7 @@ const JobMatcher = ({ isDemo = false }: JobMatcherProps) => {
         <div className="container max-w-3xl py-8">
           <h1 className="mb-6 text-2xl font-bold">{t('matcher.title')}</h1>
           <div className="grid gap-6">
-            <Card>
+            <Card className="glass-card">
               <CardHeader>
                 <CardTitle className="text-base">{t('matcher.resume')}</CardTitle>
               </CardHeader>
@@ -229,7 +229,7 @@ const JobMatcher = ({ isDemo = false }: JobMatcherProps) => {
               </CardContent>
             </Card>
 
-            <Card>
+            <Card className="glass-card">
               <CardHeader>
                 <CardTitle className="text-base">{t('matcher.jobDesc')}</CardTitle>
               </CardHeader>
@@ -262,7 +262,7 @@ const JobMatcher = ({ isDemo = false }: JobMatcherProps) => {
           <h1 className="mb-6 text-2xl font-bold">{t('matcher.title')}</h1>
           <div className="grid gap-6">
             {/* Score */}
-            <Card>
+            <Card className="glass-card">
               <CardContent className="py-8 text-center">
                 <p className="mb-2 text-sm text-muted-foreground">{t('matcher.matchScore')}</p>
                 <p className="mb-4 text-5xl font-bold">{safeRender(matchResult?.match_score || 0)}%</p>
@@ -291,7 +291,7 @@ const JobMatcher = ({ isDemo = false }: JobMatcherProps) => {
                 { label: 'Keyword Match', value: matchResult?.match_breakdown?.keywords || 0 },
                 { label: 'Education Match', value: matchResult?.match_breakdown?.education || 0 },
               ].map((item) => (
-                <Card key={item.label}>
+                <Card key={item.label} className="glass-card hover:shadow-card-hover transition-all">
                   <CardContent className="p-4">
                     <p className="mb-2 text-sm text-muted-foreground">{item.label}</p>
                     <p className="mb-2 text-xl font-bold">{safeRender(item.value)}%</p>
@@ -303,7 +303,7 @@ const JobMatcher = ({ isDemo = false }: JobMatcherProps) => {
 
             {/* Keywords */}
             <div className="grid gap-4 sm:grid-cols-2">
-              <Card>
+              <Card className="glass-card">
                 <CardHeader className="pb-3">
                   <CardTitle className="flex items-center gap-2 text-base">
                     <CheckCircle className="h-5 w-5 text-success" />
@@ -318,7 +318,7 @@ const JobMatcher = ({ isDemo = false }: JobMatcherProps) => {
                   </div>
                 </CardContent>
               </Card>
-              <Card>
+              <Card className="glass-card">
                 <CardHeader className="pb-3">
                   <CardTitle className="flex items-center gap-2 text-base">
                     <XCircle className="h-5 w-5 text-destructive" />
@@ -336,7 +336,7 @@ const JobMatcher = ({ isDemo = false }: JobMatcherProps) => {
             </div>
 
             {/* Skill Gap */}
-            <Card>
+            <Card className="glass-card">
               <CardHeader className="pb-3">
                 <CardTitle className="text-base">{t('matcher.skillGap')}</CardTitle>
               </CardHeader>
@@ -359,7 +359,7 @@ const JobMatcher = ({ isDemo = false }: JobMatcherProps) => {
             </Card>
 
             {/* Recommendations */}
-            <Card>
+            <Card className="glass-card">
               <CardHeader className="pb-3">
                 <CardTitle className="flex items-center gap-2 text-base">
                   <TrendingUp className="h-5 w-5 text-info" />

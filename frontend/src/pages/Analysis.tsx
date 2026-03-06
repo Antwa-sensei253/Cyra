@@ -203,7 +203,7 @@ const Analysis = ({ isDemo = false }: AnalysisProps) => {
         <div className="container max-w-3xl py-8">
           <h1 className="mb-6 text-2xl font-bold">{t('analysis.title')}</h1>
           <div className="grid gap-6">
-            <Card>
+            <Card className="glass-card">
               <CardHeader>
                 <CardTitle className="text-base">{t('analysis.upload')}</CardTitle>
               </CardHeader>
@@ -256,7 +256,7 @@ const Analysis = ({ isDemo = false }: AnalysisProps) => {
               </CardContent>
             </Card>
 
-            <Card>
+            <Card className="glass-card">
               <CardHeader>
                 <CardTitle className="text-base">{t('analysis.howItWorks')}</CardTitle>
               </CardHeader>
@@ -302,7 +302,7 @@ const Analysis = ({ isDemo = false }: AnalysisProps) => {
         <h1 className="mb-6 text-2xl font-bold">{t('analysis.title')}</h1>
         <div className="grid gap-6">
           {/* Score */}
-          <Card className="text-center">
+          <Card className="glass-card text-center">
             <CardContent className="py-8">
               <div className="mx-auto mb-4 flex h-28 w-28 items-center justify-center rounded-full border-4 border-primary">
                 <span className="text-3xl font-bold">{analysisResult?.score || 0}%</span>
@@ -315,7 +315,7 @@ const Analysis = ({ isDemo = false }: AnalysisProps) => {
           {/* Breakdown */}
           <div className="grid gap-4 sm:grid-cols-3">
             {(analysisResult?.breakdown || []).map((item) => (
-              <Card key={item.label}>
+              <Card key={item.label} className="glass-card hover:shadow-card-hover transition-all">
                 <CardContent className="p-4">
                   <p className="mb-2 text-sm text-muted-foreground">{item.label}</p>
                   <p className="mb-2 text-xl font-bold">{item.value}%</p>
@@ -327,7 +327,7 @@ const Analysis = ({ isDemo = false }: AnalysisProps) => {
 
           {/* Strengths & Issues */}
           <div className="grid gap-4 sm:grid-cols-2">
-            <Card>
+            <Card className="glass-card">
               <CardHeader className="pb-3">
                 <CardTitle className="flex items-center gap-2 text-base">
                   <CheckCircle className="h-5 w-5 text-success" />
@@ -345,7 +345,7 @@ const Analysis = ({ isDemo = false }: AnalysisProps) => {
                 </ul>
               </CardContent>
             </Card>
-            <Card>
+            <Card className="glass-card">
               <CardHeader className="pb-3">
                 <CardTitle className="flex items-center gap-2 text-base">
                   <XCircle className="h-5 w-5 text-destructive" />
@@ -366,7 +366,7 @@ const Analysis = ({ isDemo = false }: AnalysisProps) => {
           </div>
 
           {/* Suggestions */}
-          <Card>
+          <Card className="glass-card">
             <CardHeader className="pb-3">
               <CardTitle className="flex items-center gap-2 text-base">
                 <AlertTriangle className="h-5 w-5 text-warning" />
@@ -393,7 +393,7 @@ const Analysis = ({ isDemo = false }: AnalysisProps) => {
 
           {/* Courses */}
           {analysisResult?.courses && analysisResult.courses.length > 0 && (
-            <Card>
+            <Card className="glass-card">
               <CardHeader className="pb-3">
                 <CardTitle className="flex items-center gap-2 text-base">
                   <BookOpen className="h-5 w-5 text-purple-500" />

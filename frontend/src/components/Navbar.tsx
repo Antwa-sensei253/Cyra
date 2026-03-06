@@ -37,7 +37,7 @@ export function Navbar({ variant = 'landing' }: NavbarProps) {
 
   if (variant === 'landing') {
     return (
-      <header className="sticky top-0 z-50 border-b border-border/50 bg-card/80 backdrop-blur-lg">
+      <header className="sticky top-0 z-50 glass-panel">
         <div className="container flex h-16 items-center justify-between">
           <Link to="/" className="text-xl font-bold tracking-tight">
             <span className="gradient-text">CYRA</span>
@@ -79,7 +79,7 @@ export function Navbar({ variant = 'landing' }: NavbarProps) {
   }
 
   return (
-    <header className="sticky top-0 z-50 border-b border-border/50 bg-card/80 backdrop-blur-lg">
+    <header className="sticky top-0 z-50 glass-panel">
       <div className="container flex h-14 items-center justify-between">
         <div className="flex items-center gap-6">
           <Link to="/dashboard" className="text-lg font-bold tracking-tight">
