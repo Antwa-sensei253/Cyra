@@ -120,7 +120,7 @@ const Dashboard = () => {
         </Card>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {resumes.map((resume: { id: string | number, name: string, content?: string, created_at: string, ats_analysis_date?: string, job_match_date?: string }) => (
+          {resumes.map((resume: { id: string | number, name: string, content?: string, created_at: string, ats_analysis_date?: string, ats_score?: number, job_match_date?: string }) => (
             <Card key={resume.id} className="group relative overflow-hidden transition-all hover:shadow-card-hover">
               <CardHeader className="pb-3">
                 <div className="flex items-start justify-between">
@@ -131,7 +131,7 @@ const Dashboard = () => {
                     <div className="flex-1 w-full truncate pr-2">
                       {editingId === resume.id ? (
                         <div className="flex items-center gap-1 mt-1">
-                          <Input 
+                          <Input
                             value={editName}
                             onChange={(e) => setEditName(e.target.value)}
                             className="h-7 text-sm py-0 px-2 w-full min-w-[100px]"
@@ -149,9 +149,9 @@ const Dashboard = () => {
                             }}
                             onClick={(e) => e.stopPropagation()}
                           />
-                          <Button 
-                            variant="ghost" 
-                            size="icon" 
+                          <Button
+                            variant="ghost"
+                            size="icon"
                             className="h-7 w-7 shrink-0 text-success hover:bg-success hover:text-success-foreground"
                             onClick={(e) => {
                               e.preventDefault();
@@ -163,9 +163,9 @@ const Dashboard = () => {
                           >
                             <Check className="h-4 w-4" />
                           </Button>
-                          <Button 
-                            variant="ghost" 
-                            size="icon" 
+                          <Button
+                            variant="ghost"
+                            size="icon"
                             className="h-7 w-7 shrink-0"
                             onClick={(e) => {
                               e.preventDefault();
@@ -181,10 +181,10 @@ const Dashboard = () => {
                           <CardTitle className="text-sm font-semibold truncate" title={resume.name}>
                             {resume.name}
                           </CardTitle>
-                          <Button 
+                          <Button
                             title="Rename Resume"
-                            variant="ghost" 
-                            size="icon" 
+                            variant="ghost"
+                            size="icon"
                             className="h-5 w-5 opacity-0 group-hover/title:opacity-100 transition-opacity p-0"
                             onClick={(e) => {
                               e.preventDefault();
@@ -197,7 +197,7 @@ const Dashboard = () => {
                           </Button>
                         </div>
                       )}
-                      
+
                       {editingId !== resume.id && (
                         <p className="text-xs text-muted-foreground truncate" title={getResumeSubtitle(resume.content)}>
                           {getResumeSubtitle(resume.content)}
@@ -230,6 +230,11 @@ const Dashboard = () => {
                     <div className="flex items-center gap-1 text-primary">
                       <Calendar className="h-3 w-3" />
                       ATS Analyzed: {new Date(resume.ats_analysis_date).toLocaleDateString()}
+                      {typeof resume.ats_score === 'number' && (
+                        <Badge variant="outline" className="ml-2 text-[10px] h-4 leading-none">
+                          Score: {resume.ats_score}%
+                        </Badge>
+                      )}
                     </div>
                   )}
                   {resume.job_match_date && (

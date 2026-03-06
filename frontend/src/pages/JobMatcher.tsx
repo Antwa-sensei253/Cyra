@@ -382,7 +382,7 @@ const JobMatcher = ({ isDemo = false }: JobMatcherProps) => {
             <div className="flex flex-wrap gap-3">
               <Button variant="outline" onClick={() => setMatched(false)}>{t('matcher.tryAnother')}</Button>
               <Button asChild>
-                <Link to={isDemo ? "/register" : "/dashboard/resume-builder"}>{t('matcher.optimize')}</Link>
+                <Link to={isDemo ? "/register" : (selectedResumeId ? `/dashboard/resume-builder/${selectedResumeId}` : "/dashboard/resume-builder")}>{t('matcher.optimize')}</Link>
               </Button>
               <Button variant="outline">{t('matcher.save')}</Button>
             </div>

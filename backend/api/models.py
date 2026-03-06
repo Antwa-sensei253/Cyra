@@ -8,6 +8,7 @@ class Resume(models.Model):
     content = models.TextField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     ats_analysis_date = models.DateTimeField(null=True, blank=True)
+    ats_score = models.IntegerField(null=True, blank=True)  # NEW
     job_match_date = models.DateTimeField(null=True, blank=True)
 
     def __str__(self):

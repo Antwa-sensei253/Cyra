@@ -21,6 +21,33 @@ from api.models import Resume, JobMatchReport
 from rest_framework.throttling import ScopedRateThrottle
 
 
+def flatten_resume_json(json_str):
+    try:
+        content_json = json.loads(json_str)
+        parts = []
+        if content_json.get('personal'):
+            p = content_json['personal']
+            parts.append(f"{p.get('name', '')}\n{p.get('email', '')} | {p.get('phone', '')}")
+        if content_json.get('summary'):
+            parts.append(f"Professional Summary\n{content_json['summary']}")
+        if content_json.get('experiences'):
+            parts.append("Work Experience")
+            for exp in content_json['experiences']:
+                parts.append(f"{exp.get('title', '')} at {exp.get('company', '')}\n{exp.get('description', '')}")
+        if content_json.get('educations'):
+            parts.append("Education")
+            for ed in content_json['educations']:
+                parts.append(f"{ed.get('degree', '')} from {ed.get('school', '')}")
+        if content_json.get('skills'):
+            parts.append("Skills\n" + ", ".join(content_json['skills']))
+        
+        flattened = "\n\n".join(parts)
+        if flattened.strip():
+            return flattened
+    except Exception:
+        pass
+    return json_str
+
 class AnalyzeResumeView(APIView):
     """View for analyzing resumes with ATS scoring"""
     parser_classes = (MultiPartParser, FormParser)
@@ -194,7 +221,7 @@ class AnalyzeResumeView(APIView):
             if resume_id:
                 try:
                     resume = Resume.objects.get(id=resume_id, user=request.user)
-                    resume_content = resume.content
+                    resume_content = flatten_resume_json(resume.content)
                 except Resume.DoesNotExist:
                     pass
             
@@ -259,6 +286,17 @@ class AnalyzeResumeView(APIView):
                 except Exception as e:
                     print(f"Failed to clean up temporary file: {e}")
             
+            # Save the ATS score to the resume if it exists
+            if resume_id and 'ats_score' in analysis_result:
+                try:
+                    resume_to_update = Resume.objects.get(id=resume_id, user=request.user)
+                    resume_to_update.ats_score = analysis_result['ats_score']
+                    resume_to_update.save(update_fields=['ats_score'])
+                except Resume.DoesNotExist:
+                    print(f"Failed to save ATS score: Resume {resume_id} not found")
+                except Exception as e:
+                    print(f"Failed to save ATS score: {e}")
+
             return Response(analysis_result, status=status.HTTP_200_OK)
             
         except Exception as e:
@@ -268,6 +306,96 @@ class AnalyzeResumeView(APIView):
                     os.remove(temp_file_path)
                 except:
                     pass
+            return Response(
+                {"error": str(e)},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )
+
+class ParseResumeView(APIView):
+    """View for parsing raw text into a structured JSON dict using an LLM"""
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'ai_requests'
+
+    @swagger_auto_schema(
+        operation_description="Parse raw text into a structured JSON format",
+        request_body=openapi.Schema(
+            type=openapi.TYPE_OBJECT,
+            properties={
+                'raw_text': openapi.Schema(type=openapi.TYPE_STRING, description="Raw extracted text to be structured")
+            }
+        ),
+        responses={
+            200: openapi.Response(
+                description="Parsed resume content",
+                schema=openapi.Schema(
+                    type=openapi.TYPE_OBJECT,
+                    description="Structured resume representation"
+                )
+            ),
+            400: "Bad request",
+            500: "Internal server error"
+        }
+    )
+    def post(self, request):
+        try:
+            raw_text = request.data.get('raw_text')
+            
+            if not raw_text or len(raw_text.strip()) == 0:
+                return Response(
+                    {"error": "Raw text is required for parsing"},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+            
+            # Using the existing LLM Service
+            from .services.llm_service import LLMService
+            llm_service = LLMService()
+
+            prompt = f"""
+            You are an expert resume parser. I have the raw text extracted from a PDF resume.
+            I need you to categorize this text into the following JSON structure. If you are unsure of a field, extract it as realistically as possible. Do not hallucinate or add any details not present in the text.
+            If a section is completely missing, return an empty array or empty string. Keep the formatting of bullet points.
+
+            FORMAT:
+            {{
+                "personal": {{"name": "", "email": "", "phone": "", "location": "", "linkedin": "", "website": ""}},
+                "summary": "Full professional summary block",
+                "experiences": [{{"title": "Job Title", "company": "Company Name", "startDate": "YYYY-MM-DD", "endDate": "YYYY-MM-DD", "current": false, "description": "Bullet points"}}],
+                "educations": [{{"degree": "Degree Earned", "school": "University Name", "gradDate": "YYYY-MM-DD", "gpa": ""}}],
+                "skills": ["Skill 1", "Skill 2"]
+            }}
+
+            EXTRACTED TEXT START:
+            {raw_text}
+            EXTRACTED TEXT END:
+            """
+
+            system_prompt = "You are a specialized JSON parser. Output ONLY valid JSON containing the specified keys. Never add a chat introduction or markdown block syntax (like ```json), just output the raw JSON string starting with { and ending with }."
+            
+            response = llm_service.call_llm_api(
+                prompt=prompt,
+                system_prompt=system_prompt,
+                temperature=0.7
+            )
+
+            # Sanitize json if LLM happens to add markdown blocks
+            clean_res = response.strip()
+            if clean_res.startswith("```json"):
+                clean_res = clean_res[7:]
+            if clean_res.startswith("```"):
+                clean_res = clean_res[3:]
+            if clean_res.endswith("```"):
+                clean_res = clean_res[:-3]
+
+            parsed_json = json.loads(clean_res.strip())
+
+            return Response(parsed_json, status=status.HTTP_200_OK)
+
+        except json.JSONDecodeError as e:
+            return Response(
+                {"error": "Failed to decode the JSON text from the LLM.", "raw": response},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )
+        except Exception as e:
             return Response(
                 {"error": str(e)},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR
@@ -587,7 +715,7 @@ class JobMatchAnalysisView(APIView):
             if resume_id:
                 try:
                     resume = Resume.objects.get(id=resume_id, user=request.user)
-                    resume_content = resume.content
+                    resume_content = flatten_resume_json(resume.content)
                 except Resume.DoesNotExist:
                     pass
                     

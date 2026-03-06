@@ -64,24 +64,98 @@ const ResumeBuilder = ({ isDemo = false }: ResumeBuilderProps) => {
     if (resumeQuery?.content && !hasHydrated) {
       try {
         const content = JSON.parse(resumeQuery.content);
-        if (content.personal) setPersonal(content.personal);
-        if (content.summary) setSummary(content.summary);
-        if (content.experiences) setExperiences(content.experiences);
-        if (content.educations) setEducations(content.educations);
-        if (content.skills) setSkills(content.skills);
-        setHasHydrated(true);
+
+        // Check if this content is actually just a dump containing rawText or unparsed experiences
+        const isUnparsed = content.experiences?.length === 1 && content.experiences[0].description && content.experiences[0].description.length > 500 && !content.experiences[0].title;
+
+        if (isUnparsed || content.rawText) {
+          const rawContent = content.rawText || content.experiences[0].description;
+          setHasHydrated(true);
+
+          const processSavedUnparsedData = async () => {
+            if (content.personal?.name) setPersonal(prev => ({ ...prev, name: content.personal.name }));
+            if (content.skills?.length) setSkills(content.skills);
+
+            const toastId = toast.loading("Processing legacy unparsed resume with AI...");
+            try {
+              const parsed = await aiApi.parseResume({ raw_text: rawContent });
+
+              if (parsed.personal) {
+                setPersonal(prev => ({
+                  name: parsed.personal.name || prev.name,
+                  email: parsed.personal.email || prev.email,
+                  phone: parsed.personal.phone || prev.phone,
+                  location: parsed.personal.location || prev.location,
+                  linkedin: parsed.personal.linkedin || prev.linkedin,
+                  website: parsed.personal.website || prev.website,
+                }));
+              }
+              if (parsed.summary) setSummary(parsed.summary);
+              if (parsed.experiences && parsed.experiences.length > 0) setExperiences(parsed.experiences);
+              if (parsed.allocations && parsed.allocations.length > 0) setEducations(parsed.educations);
+              if (parsed.educations && parsed.educations.length > 0) setEducations(parsed.educations);
+              if (parsed.skills && parsed.skills.length > 0) setSkills(parsed.skills);
+
+              toast.success("Resume parsed successfully!", { id: toastId });
+            } catch (e) {
+              console.error("Failed to parse legacy resume:", e);
+              toast.error("AI parsing failed.", { id: toastId });
+              setExperiences(content.experiences || []);
+            }
+          };
+          processSavedUnparsedData();
+
+        } else {
+          if (content.personal) setPersonal(content.personal);
+          if (content.summary) setSummary(content.summary);
+          if (content.experiences) setExperiences(content.experiences);
+          if (content.educations) setEducations(content.educations);
+          if (content.skills) setSkills(content.skills);
+          setHasHydrated(true);
+        }
       } catch (e) {
         console.error("Failed to parse resume content:", e);
       }
     } else if (location.state?.importedData && !hasHydrated && !id) {
       const data = location.state.importedData;
-      if (data.personal?.name) setPersonal(prev => ({ ...prev, name: data.personal.name }));
-      if (data.skills?.length) setSkills(data.skills);
-      if (data.rawText) {
-        setExperiences([{ title: '', company: '', startDate: '', endDate: '', current: false, description: data.rawText }]);
-        toast.info("Your resume text has been imported into the Experience section for AI processing.");
-      }
       setHasHydrated(true);
+
+      const processImportedData = async () => {
+        if (data.personal?.name) setPersonal(prev => ({ ...prev, name: data.personal.name }));
+        if (data.skills?.length) setSkills(data.skills);
+
+        if (data.rawText) {
+          const toastId = toast.loading("Processing imported resume with AI...");
+          try {
+            const parsed = await aiApi.parseResume({ raw_text: data.rawText });
+
+            if (parsed.personal) {
+              setPersonal(prev => ({
+                name: parsed.personal.name || prev.name,
+                email: parsed.personal.email || prev.email,
+                phone: parsed.personal.phone || prev.phone,
+                location: parsed.personal.location || prev.location,
+                linkedin: parsed.personal.linkedin || prev.linkedin,
+                website: parsed.personal.website || prev.website,
+              }));
+            }
+            if (parsed.summary) setSummary(parsed.summary);
+            if (parsed.experiences && parsed.experiences.length > 0) setExperiences(parsed.experiences);
+            if (parsed.allocations && parsed.allocations.length > 0) setEducations(parsed.educations);
+            if (parsed.educations && parsed.educations.length > 0) setEducations(parsed.educations);
+            if (parsed.skills && parsed.skills.length > 0) setSkills(parsed.skills);
+
+            toast.success("Resume imported successfully!", { id: toastId });
+          } catch (e) {
+            console.error("Failed to parse resume:", e);
+            toast.error("AI parsing failed. Raw text added to Experience.", { id: toastId });
+            setExperiences([{ title: '', company: '', startDate: '', endDate: '', current: false, description: data.rawText }]);
+          }
+        }
+      };
+
+      processImportedData();
+
       // Clean up state so we don't re-hydrate on refresh
       window.history.replaceState({}, document.title)
     }

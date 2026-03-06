@@ -419,8 +419,8 @@ const Analysis = ({ isDemo = false }: AnalysisProps) => {
             <Button variant="outline" onClick={() => setAnalyzed(false)}>{t('analysis.another')}</Button>
             <Button asChild>
               <Link
-                to={isDemo ? "/register" : "/dashboard/resume-builder"}
-                state={analysisResult ? {
+                to={isDemo ? "/register" : (selectedResumeId ? `/dashboard/resume-builder/${selectedResumeId}` : "/dashboard/resume-builder")}
+                state={analysisResult && !selectedResumeId ? {
                   importedData: {
                     personal: { name: analysisResult.name || '' },
                     skills: analysisResult.skills || [],
