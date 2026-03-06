@@ -93,6 +93,8 @@ class ResumeDetailView(APIView):
                 resume.ats_analysis_date = request.data["ats_analysis_date"]
             if "job_match_date" in request.data:
                 resume.job_match_date = request.data["job_match_date"]
+            if "job_match_score" in request.data:
+                resume.job_match_score = request.data["job_match_score"]
             
             resume.name = name
             resume.content = content
@@ -121,7 +123,7 @@ class ResumeListView(APIView):
     def get(self, request):
         resumes = Resume.objects.filter(user=request.user)
         data = [
-            {"id": r.id, "name": r.name, "content": r.content, "created_at": r.created_at, "ats_analysis_date": r.ats_analysis_date, "ats_score": r.ats_score, "job_match_date": r.job_match_date} for r in resumes
+            {"id": r.id, "name": r.name, "content": r.content, "created_at": r.created_at, "ats_analysis_date": r.ats_analysis_date, "ats_score": r.ats_score, "job_match_date": r.job_match_date, "job_match_score": r.job_match_score} for r in resumes
         ]
         return Response({"resumes": data})
 

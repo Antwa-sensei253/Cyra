@@ -206,7 +206,7 @@ class AnalyzeResumeView(APIView):
             # Get the uploaded file and query parameters
             resume_file = request.FILES.get('resume_file')
             verbose = request.query_params.get('verbose', 'true').lower() == 'true'
-            analysis_type = request.query_params.get('analysis_type', 'normal').lower()
+            analysis_type = request.query_params.get('analysis_type', 'enhanced').lower()
 
             # Validate analysis_type
             if analysis_type not in ['normal', 'enhanced']:
@@ -765,6 +765,8 @@ class JobMatchAnalysisView(APIView):
                     {"error": match_analysis["error"]},
                     status=status.HTTP_400_BAD_REQUEST
                 )
+                
+            match_analysis["extracted_text"] = resume_content
                 
             return Response(match_analysis, status=status.HTTP_200_OK)
         except Exception as e:

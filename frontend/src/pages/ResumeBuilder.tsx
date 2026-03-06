@@ -13,13 +13,7 @@ import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query';
 import { resumeApi, aiApi } from '@/lib/api-client';
 import { toast } from 'sonner';
 import html2pdf from 'html2pdf.js';
-
-interface Experience {
-  title: string; company: string; startDate: string; endDate: string; current: boolean; description: string;
-}
-interface Education {
-  degree: string; school: string; gradDate: string; gpa: string;
-}
+import { Experience, Education, PersonalInfo, ResumeData } from '@/types/resume';
 
 interface ResumeBuilderProps {
   isDemo?: boolean;
@@ -237,12 +231,12 @@ const ResumeBuilder = ({ isDemo = false }: ResumeBuilderProps) => {
       const res = await aiApi.generateResume(payload);
       if (res.professional_summary) setSummary(res.professional_summary);
       if (res.work_experience) {
-        setExperiences(res.work_experience.map((e: any) => ({
+        setExperiences(res.work_experience.map((e: Record<string, string>) => ({
           title: e.title || '', company: e.company || '', startDate: e.start_date || '', endDate: e.end_date || '', current: !e.end_date, description: e.responsibilities || ''
         })));
       }
       if (res.education) {
-        setEducations(res.education.map((e: any) => ({
+        setEducations(res.education.map((e: Record<string, string>) => ({
           degree: e.degree || '', school: e.institution || '', gradDate: e.start_date || '', gpa: ''
         })));
       }

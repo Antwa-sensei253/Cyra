@@ -10,6 +10,7 @@ class Resume(models.Model):
     ats_analysis_date = models.DateTimeField(null=True, blank=True)
     ats_score = models.IntegerField(null=True, blank=True)  # NEW
     job_match_date = models.DateTimeField(null=True, blank=True)
+    job_match_score = models.IntegerField(null=True, blank=True)
 
     def __str__(self):
         return f"{self.user.username} - {self.name}"

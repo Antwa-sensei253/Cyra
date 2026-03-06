@@ -12,12 +12,13 @@ import { toast } from 'sonner';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Input } from '@/components/ui/input';
 import { Check, X } from 'lucide-react';
+import { Resume, ResumeData } from '@/types/resume';
 
 // Helper function to safely extract the subtitle from raw JSON content
 const getResumeSubtitle = (contentStr?: string): string => {
   if (!contentStr) return 'No title set';
   try {
-    const parsed = JSON.parse(contentStr);
+    const parsed = JSON.parse(contentStr) as ResumeData;
     return parsed?.experiences?.[0]?.title || parsed?.personal?.name || 'No title set';
   } catch (e) {
     return 'No title set';
@@ -120,7 +121,7 @@ const Dashboard = () => {
         </Card>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {resumes.map((resume: { id: string | number, name: string, content?: string, created_at: string, ats_analysis_date?: string, ats_score?: number, job_match_date?: string }) => (
+          {resumes.map((resume: Resume) => (
             <Card key={resume.id} className="group relative overflow-hidden transition-all hover:shadow-card-hover">
               <CardHeader className="pb-3">
                 <div className="flex items-start justify-between">
@@ -241,6 +242,11 @@ const Dashboard = () => {
                     <div className="flex items-center gap-1 text-primary">
                       <Calendar className="h-3 w-3" />
                       Job Matched: {new Date(resume.job_match_date).toLocaleDateString()}
+                      {typeof resume.job_match_score === 'number' && (
+                        <Badge variant="outline" className="ml-2 text-[10px] h-4 leading-none">
+                          Match: {resume.job_match_score}%
+                        </Badge>
+                      )}
                     </div>
                   )}
                 </div>

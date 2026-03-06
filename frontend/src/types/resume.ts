@@ -10,7 +10,7 @@ export interface Experience {
 export interface Education {
     school: string;
     degree: string;
-    field: string;
+    field?: string;
     gradDate: string;
     gpa: string;
 }
@@ -38,4 +38,8 @@ export interface Resume {
     content: string; // The JSON stringified version of ResumeData from the backend
     created_at: string;
     updated_at?: string;
+    ats_analysis_date?: string;
+    ats_score?: number;
+    job_match_date?: string;
+    job_match_score?: number;
 }

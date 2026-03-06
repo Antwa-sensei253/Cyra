@@ -27,6 +27,7 @@ interface JobMatchResult {
   };
   recommendations: { section: string; suggested: string }[] | string[];
   skillGap?: { skill: string; yours: number; required: number }[];
+  extracted_text?: string;
 }
 
 const ensureArray = (val: any, fallback: any[]) => {
@@ -84,7 +85,7 @@ const JobMatcher = ({ isDemo = false }: JobMatcherProps) => {
   const resumes = Array.isArray(resumesData) ? resumesData : (resumesData?.resumes || resumesData?.results || []);
 
   const updateResumeDateMutation = useMutation({
-    mutationFn: ({ id, date }: { id: string | number, date: string }) => resumeApi.update(id, { job_match_date: date }),
+    mutationFn: ({ id, date, score }: { id: string | number, date: string, score: number }) => resumeApi.update(id, { job_match_date: date, job_match_score: score }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['resumes'] })
   });
 
@@ -97,7 +98,11 @@ const JobMatcher = ({ isDemo = false }: JobMatcherProps) => {
       setMatched(true);
       toast.success('Job match analysis complete!');
       if (selectedResumeId && !isDemo) {
-        updateResumeDateMutation.mutate({ id: selectedResumeId, date: new Date().toISOString() });
+        updateResumeDateMutation.mutate({
+          id: selectedResumeId,
+          date: new Date().toISOString(),
+          score: data.match_score
+        });
       }
     },
     onError: (error) => {
@@ -382,9 +387,19 @@ const JobMatcher = ({ isDemo = false }: JobMatcherProps) => {
             <div className="flex flex-wrap gap-3">
               <Button variant="outline" onClick={() => setMatched(false)}>{t('matcher.tryAnother')}</Button>
               <Button asChild>
-                <Link to={isDemo ? "/register" : (selectedResumeId ? `/dashboard/resume-builder/${selectedResumeId}` : "/dashboard/resume-builder")}>{t('matcher.optimize')}</Link>
+                <Link
+                  to={isDemo ? "/register" : (selectedResumeId ? `/dashboard/resume-builder/${selectedResumeId}` : "/dashboard/resume-builder")}
+                  state={matchResult && !selectedResumeId ? {
+                    importedData: {
+                      personal: { name: '' },
+                      skills: [],
+                      rawText: matchResult.extracted_text || ''
+                    }
+                  } : undefined}
+                >
+                  {t('matcher.optimize')}
+                </Link>
               </Button>
-              <Button variant="outline">{t('matcher.save')}</Button>
             </div>
           </div>
         </div>
