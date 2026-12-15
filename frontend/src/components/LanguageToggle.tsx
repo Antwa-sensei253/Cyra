@@ -4,16 +4,18 @@ import { Globe } from 'lucide-react';
 
 export function LanguageToggle() {
   const { language, setLanguage } = useLanguage();
-  
+
   return (
     <Button
-      variant="ghost"
+      type="button"
+      variant="outline"
       size="sm"
       onClick={() => setLanguage(language === 'en' ? 'ar' : 'en')}
-      className="gap-1.5 text-muted-foreground hover:text-foreground"
+      aria-label={language === 'en' ? 'Switch to Arabic' : 'التبديل إلى الإنجليزية'}
+      className="h-9 gap-1.5 rounded-lg border-border/80 bg-card/80 px-3 text-xs font-semibold text-foreground hover:bg-muted hover:text-foreground"
     >
-      <Globe className="h-4 w-4" />
-      {language === 'en' ? 'AR' : 'EN'}
+      <Globe aria-hidden="true" className="h-3.5 w-3.5 text-muted-foreground" />
+      <span>{language === 'en' ? 'العربية' : 'EN'}</span>
     </Button>
   );
 }

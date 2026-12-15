@@ -10,6 +10,9 @@ export default defineConfig(({ mode }) => ({
     hmr: {
       overlay: false,
     },
+    watch: {
+      usePolling: true,
+    },
   },
   plugins: [react()],
   resolve: {

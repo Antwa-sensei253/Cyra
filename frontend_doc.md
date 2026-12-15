@@ -1,864 +1,1076 @@
-# CYRA Frontend Functionality Documentation
+# CYRA Frontend — Developer Reference Documentation
+
+> **Purpose:** This document is the authoritative reference for the current frontend implementation. It is intended for Google Studio (and any AI or human developer) to understand the existing codebase before applying the new Stitch-based redesign. All information here is sourced directly from the live source files.
+
+---
 
 ## Table of Contents
-1. [Project Overview](#project-overview)
-2. [Tech Stack](#tech-stack)
-3. [Directory Structure](#directory-structure)
-4. [Core Pages](#core-pages)
-5. [Components](#components)
-6. [State Management](#state-management)
-7. [User Interactions](#user-interactions)
-8. [Features](#features)
-9. [Internationalization](#internationalization)
-10. [API Integration](#api-integration)
+1. [Project Overview](#1-project-overview)
+2. [Tech Stack & Dependencies](#2-tech-stack--dependencies)
+3. [Directory Structure](#3-directory-structure)
+4. [Routing & Navigation Architecture](#4-routing--navigation-architecture)
+5. [Design System & Styling](#5-design-system--styling)
+6. [Pages — Detailed Specification](#6-pages--detailed-specification)
+7. [Layouts](#7-layouts)
+8. [Components](#8-components)
+9. [State Management & Data Fetching](#9-state-management--data-fetching)
+10. [TypeScript Types](#10-typescript-types)
+11. [API Integration](#11-api-integration)
+12. [Internationalization (i18n)](#12-internationalization-i18n)
+13. [Authentication Flow](#13-authentication-flow)
+14. [Environment & Setup](#14-environment--setup)
 
 ---
 
-## Project Overview
+## 1. Project Overview
 
-CYRA is a modern web application designed to help job seekers create ATS-optimized resumes using AI technology. The frontend provides an intuitive interface for resume creation, analysis, job matching, and profile management.
-
-**Key Goals:**
-- Enable users to build professional resumes
-- Analyze resume compatibility with ATS systems
+CYRA is an AI-powered resume platform that lets job seekers:
+- Build professional resumes with a live preview editor
+- Analyze resume compatibility with ATS (Applicant Tracking Systems)
 - Match resumes against job descriptions
-- Provide AI-powered suggestions
-- Support multiple languages (English & Arabic)
-- Fully responsive design for mobile, tablet, and desktop
+- Manage their resume portfolio from a central dashboard
+
+**Design Theme:** Light mode only. White/pearl base with vibrant cyan/teal accents and glassmorphism cards. Fully responsive (mobile-first). RTL support for Arabic.
 
 ---
 
-## Tech Stack
+## 2. Tech Stack & Dependencies
 
-- **Framework:** next.js or react, you select which one is better to work flawlessly and easily
-- **Language:** TypeScript
-- **Styling:** Tailwind CSS
-- **UI Components:** Shadcn/ui
-- **Icons:** Lucide React
-- **Fonts:** Geist Sans, Noto Kufi Arabic
-- **Language Support:** Custom context-based i18n
-- **State Management:** React Hooks + Context API
+### Core
+| Package | Version | Purpose |
+|---|---|---|
+| `react` | ^18.3.1 | UI framework |
+| `react-dom` | ^18.3.1 | DOM rendering |
+| `react-router-dom` | ^6.30.1 | Client-side routing |
+| `typescript` | ^5.8.3 | Type safety |
+| `vite` | ^5.4.19 | Build tool |
+
+### UI & Styling
+| Package | Version | Purpose |
+|---|---|---|
+| `tailwindcss` | ^3.4.17 | Utility CSS |
+| `@radix-ui/*` | various | Headless UI primitives (used via shadcn/ui) |
+| `class-variance-authority` | ^0.7.1 | Component variant system |
+| `clsx` + `tailwind-merge` | latest | Conditional class merging |
+| `lucide-react` | ^0.462.0 | Icon library |
+| `framer-motion` | ^12.35.0 | Page transitions & micro-animations |
+| `next-themes` | ^0.3.0 | Theme provider (installed, light-only currently) |
+| `sonner` | ^1.7.4 | Toast notifications |
+
+### Fonts
+| Font | Usage |
+|---|---|
+| **Plus Jakarta Sans** (`@fontsource/plus-jakarta-sans`) | Primary Latin font (weights 300–800) |
+| **Noto Kufi Arabic** (Google Fonts) | Arabic language font (applied to `[dir="rtl"] body`) |
+
+### Data & Forms
+| Package | Version | Purpose |
+|---|---|---|
+| `axios` | ^1.13.5 | HTTP client |
+| `@tanstack/react-query` | ^5.83.0 | Server state management & caching |
+| `react-hook-form` | ^7.61.1 | Form state management |
+| `@hookform/resolvers` | ^3.10.0 | Zod integration for form validation |
+| `zod` | ^3.25.76 | Schema validation |
+
+### PDF & Export
+| Package | Version | Purpose |
+|---|---|---|
+| `html2pdf.js` | ^0.14.0 | Client-side PDF export of resume preview |
+
+### Charts & Data Visualization
+| Package | Purpose |
+|---|---|
+| `recharts` | Charts (available, used in analysis/matching results) |
+
+### Testing
+| Package | Purpose |
+|---|---|
+| `vitest` | Unit test runner |
+| `@testing-library/react` | Component testing |
+| `jsdom` | DOM environment for tests |
 
 ---
 
-## Directory Structure
+## 3. Directory Structure
 
 ```
-project/
-├── app/
-│   ├── page.tsx                    # Landing page
-│   ├── layout.tsx                  # Root layout
-│   ├── globals.css                 # Global styles
-│   ├── /dashboard/
-│   │   ├── layout.tsx              # Dashboard wrapper
-│   │   ├── page.tsx                # Dashboard home
-│   │   ├── /resume-builder/
-│   │   │   └── page.tsx            # Resume creation/editing
-│   │   ├── /analysis/
-│   │   │   └── page.tsx            # ATS analysis page
-│   │   ├── /job-matcher/
-│   │   │   └── page.tsx            # Job matching page
-│   │   └── /profile/
-│   │       └── page.tsx            # User profile settings
-│   └── /demo/
-│       ├── layout.tsx              # Demo layout
-│       └── page.tsx                # Demo dashboard with mock data
-├── components/
-│   ├── navbar.tsx                  # Main navigation
-│   ├── language-toggle.tsx         # Language switcher
-│   ├── /ui/                        # Shadcn/ui components
-│   │   ├── button.tsx
-│   │   ├── card.tsx
-│   │   ├── input.tsx
-│   │   ├── textarea.tsx
-│   │   ├── badge.tsx
-│   │   ├── collapsible.tsx
-│   │   └── ... (other UI components)
-│   └── theme-provider.tsx          # Theme configuration (removed)
-├── lib/
-│   ├── language-context.tsx        # i18n context & translations
-│   ├── api-client.ts               # API client utilities
-│   └── utils.ts                    # Helper utilities
-└── public/
-    └── images/
-        └── hero-dashboard-ui.jpg   # Hero section image
-
+frontend/
+├── index.html                        # HTML entry point
+├── package.json
+├── vite.config.ts
+├── tailwind.config.ts
+├── tsconfig.app.json
+├── components.json                   # Shadcn/ui configuration
+└── src/
+    ├── main.tsx                      # React entry — renders <App />
+    ├── App.tsx                       # Root component: providers + routing
+    ├── App.css                       # Global app styles (minor)
+    ├── index.css                     # Global CSS: Tailwind + design tokens + utility classes
+    ├── vite-env.d.ts
+    │
+    ├── pages/                        # Page-level route components
+    │   ├── Landing.tsx               # Public landing page (/)
+    │   ├── Features.tsx              # Features showcase (/features)
+    │   ├── Demo.tsx                  # Demo hub (/demo)
+    │   ├── Dashboard.tsx             # Resume dashboard (/dashboard)
+    │   ├── ResumeBuilder.tsx         # Resume editor (/dashboard/resume-builder, /dashboard/resume-builder/:id)
+    │   ├── Analysis.tsx              # ATS analysis (/dashboard/analysis)
+    │   ├── JobMatcher.tsx            # Job matching (/dashboard/job-matcher)
+    │   ├── Profile.tsx               # User profile (/dashboard/profile)
+    │   ├── Login.tsx                 # Login (/login)
+    │   ├── Register.tsx              # Register (/register)
+    │   ├── ForgotPassword.tsx        # Forgot password (/forgot-password)
+    │   ├── ResetPassword.tsx         # Reset password (/reset-password/:uid/:token)
+    │   ├── VerifyEmail.tsx           # Email verification (/verify-email/:uid/:token)
+    │   ├── NotFound.tsx              # 404 page (*)
+    │   └── Index.tsx                 # Redirect stub
+    │
+    ├── layouts/
+    │   └── DashboardLayout.tsx       # Authenticated layout shell (Navbar + <Outlet />)
+    │
+    ├── components/
+    │   ├── Navbar.tsx                # Dual-variant navbar (landing / dashboard)
+    │   ├── AuthRoute.tsx             # Protected route guard
+    │   ├── LanguageToggle.tsx        # EN/AR language toggle button
+    │   ├── NavLink.tsx               # Styled navigation link helper
+    │   ├── PageTransition.tsx        # Framer Motion wrapper for page transitions
+    │   └── ui/                       # Shadcn/ui components (auto-generated)
+    │       ├── button.tsx
+    │       ├── card.tsx
+    │       ├── input.tsx
+    │       ├── textarea.tsx
+    │       ├── badge.tsx
+    │       ├── progress.tsx
+    │       ├── collapsible.tsx
+    │       ├── tabs.tsx
+    │       ├── avatar.tsx
+    │       ├── dropdown-menu.tsx
+    │       ├── select.tsx
+    │       ├── switch.tsx
+    │       ├── skeleton.tsx
+    │       ├── label.tsx
+    │       ├── toaster.tsx
+    │       ├── sonner.tsx
+    │       ├── tooltip.tsx
+    │       └── ... (other radix primitives)
+    │
+    ├── lib/
+    │   ├── api-client.ts             # Axios instance + all API endpoint wrappers
+    │   ├── language-context.tsx      # i18n context, translations (EN + AR), useLanguage hook
+    │   └── utils.ts                  # cn() utility (clsx + tailwind-merge)
+    │
+    ├── hooks/
+    │   ├── use-mobile.tsx            # useIsMobile() hook
+    │   └── use-toast.ts              # Toast utility hook
+    │
+    ├── types/
+    │   └── resume.ts                 # TypeScript interfaces for resume data
+    │
+    ├── assets/                       # Static image assets
+    └── test/                         # Vitest test files
 ```
 
 ---
 
-## Core Pages
+## 4. Routing & Navigation Architecture
 
-### 1. Landing Page (`/app/page.tsx`)
+### Route Table (`src/App.tsx`)
 
-**Purpose:** Introduce CYRA to new visitors and convert them to users.
+| Path | Component | Auth Required | Notes |
+|---|---|---|---|
+| `/` | `Landing` | No | Public landing page |
+| `/features` | `Features` | No | Feature showcase |
+| `/demo` | `Demo` | No | Demo hub with mock data |
+| `/demo/resume-builder` | `ResumeBuilder` | No | `isDemo={true}` prop passed |
+| `/demo/analysis` | `Analysis` | No | `isDemo={true}` prop passed |
+| `/demo/job-matcher` | `JobMatcher` | No | `isDemo={true}` prop passed |
+| `/login` | `Login` | No | |
+| `/register` | `Register` | No | |
+| `/forgot-password` | `ForgotPassword` | No | |
+| `/reset-password/:uid/:token` | `ResetPassword` | No | URL params: uid, token |
+| `/verify-email/:uid/:token` | `VerifyEmail` | No | URL params: uid, token |
+| `/dashboard` | `DashboardLayout` → `Dashboard` | **Yes** | Index child route |
+| `/dashboard/resume-builder` | `DashboardLayout` → `ResumeBuilder` | **Yes** | Create new resume |
+| `/dashboard/resume-builder/:id` | `DashboardLayout` → `ResumeBuilder` | **Yes** | Edit existing resume by ID |
+| `/dashboard/analysis` | `DashboardLayout` → `Analysis` | **Yes** | |
+| `/dashboard/job-matcher` | `DashboardLayout` → `JobMatcher` | **Yes** | |
+| `/dashboard/profile` | `DashboardLayout` → `Profile` | **Yes** | |
+| `*` | `NotFound` | No | 404 fallback |
 
-**Sections:**
-- **Header/Navbar:** Logo, navigation links (Features, Demo, Sign In), language toggle
-- **Hero Section:** 
-  - Badge: "AI-Powered Resume Builder"
-  - Main headline with gradient text
-  - Description paragraph
-  - Two CTAs: "Get Started Free" (primary), "Watch Demo" (secondary with black background)
-  - Social proof: "No credit card required", "3,000+ resumes created"
-  - Hero image showcasing dashboard interface
-  
-- **Features Section:**
-  - Centered title: "Everything You Need to Land Your Dream Job"
-  - 4-column grid of feature cards (responsive: 1 col mobile → 2 cols tablet → 4 cols desktop)
-  - Each card: Icon, title, description
-  - Features: ATS Analysis, AI Enhancement, Job Matching, Export Options
+### Routing Implementation Details
+- Uses **React Router v6** with `BrowserRouter`
+- All routes wrapped in `<AnimatePresence mode="wait">` from Framer Motion for page transitions
+- Each route wrapped in `<PageTransition>` component
+- Protected routes wrapped in `<AuthRoute>` which checks `localStorage.getItem('token')`
+- Dashboard routes use **nested routing** inside `DashboardLayout` (Navbar + `<Outlet />`)
+- If unauthenticated and accessing a protected route, redirects to `/login` preserving the intended `from` location in router state
 
-- **Why Choose CYRA Section:**
-  - Title and description
-  - 6 benefit checkpoints (2x3 grid on desktop, stacked on mobile)
-  - "Get Started Free" CTA button
-
-- **Call-to-Action Section:**
-  - Large headline prompting action
-  - Supporting text
-  - Primary CTA button
-
-- **Footer:**
-  - Logo and company description (left)
-  - 3 link columns: Product, Company, Legal (center)
-  - Copyright notice (bottom)
-  - Social media icons: Twitter, LinkedIn (right)
-
-**Responsive Behavior:**
-- Mobile: Full-width, single column, hamburger menu, centered text
-- Tablet: 2-column layouts, larger spacing
-- Desktop: Multi-column layouts, side-by-side hero, expanded navigation
+### `isDemo` Prop
+Demo routes pass `isDemo={true}` to `ResumeBuilder`, `Analysis`, and `JobMatcher`. This prop suppresses real API calls and instead uses hardcoded mock data.
 
 ---
 
-### 2. Dashboard Home (`/app/dashboard/page.tsx`)
+## 5. Design System & Styling
 
-**Purpose:** Central hub for resume management and quick access to tools.
+### Color Tokens (`src/index.css`)
+All colors are defined as HSL CSS custom properties:
 
-**Key Elements:**
-- **Welcome Header:** 
-  - Page title: "Resume Dashboard"
-  - Subtitle describing the page purpose
-  - "Create New Resume" primary CTA button
+```css
+/* Core Background */
+--background: 220 14% 96%;      /* Soft off-white / pearl */
+--foreground: 220 30% 12%;      /* Near-black text */
 
-- **My Resumes Section:**
-  - Title: "My Resumes"
-  - Responsive grid layout:
-    - Mobile: 1 column
-    - Tablet: 2 columns
-    - Desktop: 3 columns
-  
-  - **Resume Cards (if resumes exist):**
-    - Document icon (FileText)
-    - Resume title (editable name)
-    - Target company/position
-    - ATS score with color-coded percentage (green/amber/red)
-    - Status badge: "Optimized" | "Good" | "Needs Work"
-    - Last edited timestamp with calendar icon
-    - Progress bar showing ATS compatibility (0-100%)
-    - Action buttons: Edit, Download, View
-    - Hover effect reveals delete option
-  
-  - **Empty State (no resumes):**
-    - Large document icon
-    - Message: "You haven't created any resumes yet"
-    - "Create Your First Resume" button
-    - Supporting explanation text
+/* Cards */
+--card: 0 0% 100%;              /* Pure white cards */
+--card-foreground: 220 30% 12%;
 
-**Interactions:**
-- Click resume card title to edit name
-- Click "Edit" button → opens resume builder
-- Click "Download" button → exports resume as PDF
-- Click "View" button → opens resume preview modal
-- Hover to reveal delete option
+/* Primary Accent — Cyan/Teal */
+--primary: 188 86% 40%;
+--primary-foreground: 0 0% 100%;
+
+/* Secondary */
+--secondary: 220 15% 96%;
+--secondary-foreground: 220 30% 12%;
+
+/* Muted */
+--muted: 220 15% 96%;
+--muted-foreground: 220 10% 46%;
+
+/* Status Colors */
+--success: 152 65% 35%;         /* Green */
+--warning: 35 95% 55%;          /* Amber */
+--destructive: 0 84% 60%;       /* Red */
+--info: 210 80% 55%;            /* Blue */
+
+/* Brand */
+--navy: 220 30% 12%;
+--navy-light: 220 20% 30%;
+--gradient-start: 188 86% 45%;
+--gradient-end: 200 80% 55%;
+
+/* Border, Input */
+--border: 220 15% 90%;
+--input: 220 15% 90%;
+--ring: 188 86% 40%;
+
+/* Radius */
+--radius: 1rem;
+```
+
+> **Note:** The `:root` and `.dark` selectors share the same tokens — the current theme is light-mode only. The `.dark` class selector uses identical values, effectively making dark mode match light mode.
+
+### Custom Utility Classes
+
+| Class | Description |
+|---|---|
+| `.gradient-text` | Cyan-to-teal gradient applied to text via `background-clip: text` |
+| `.gradient-bg` | Full cyan-to-teal gradient background |
+| `.gradient-bg-subtle` | 8% opacity gradient background |
+| `.glass-card` | `bg-white/60 backdrop-blur-3xl border border-white/60 shadow-xl` — glassmorphism card |
+| `.glass-panel` | `bg-white/70 backdrop-blur-3xl border-b border-white/50` — used for navbar |
+| `.shadow-glow` | Cyan glow shadow: `0 0 40px -5px hsl(var(--primary) / 0.3)` |
+| `.shadow-card` | Subtle card elevation shadow |
+| `.shadow-card-hover` | Elevated cyan-tinted hover shadow with `-4px` Y transform |
+
+### Typography
+- **Body font:** `Plus Jakarta Sans` (weights 300–800 loaded via fontsource)
+- **Arabic font:** `Noto Kufi Arabic` (applied when `dir="rtl"`)
+- Font applied to `body` in global CSS
+
+### Animations (Framer Motion)
+All motion variants are defined locally in each component:
+- **Page transitions:** `PageTransition.tsx` wraps each route (opacity/Y fade)
+- **Stagger container:** Used in `Landing.tsx` and `Dashboard.tsx` for cascading card reveals
+- **Spring physics:** Resume cards animate in with `type: "spring", stiffness: 300, damping: 24`
+- **Scroll-triggered animations:** Landing page sections use `whileInView` with `viewport={{ once: true }}`
+- **Hover animations:** Feature cards in Landing use `hover:-translate-y-2`
+
+### Print Styles
+`src/index.css` includes print media query that hides everything except `#resume-preview-container`, making Ctrl+P export the resume cleanly.
 
 ---
 
-### 3. Resume Builder (`/app/dashboard/resume-builder/page.tsx`)
+## 6. Pages — Detailed Specification
 
-**Purpose:** Create and edit resume content with real-time visual feedback.
+### 6.1 Landing Page (`/`)
+**File:** `src/pages/Landing.tsx`
+**Auth:** Public
+**Uses:** `Navbar` (variant=`landing`), `framer-motion`, i18n
 
-**Layout:** Two-column grid (editor left, preview right)
-- Mobile: Single column (editor stacked above preview)
-- Desktop: Side-by-side layout
+#### Sections (in order):
 
-**Header Controls:**
-- Page title: "Resume Builder"
-- Auto-save status indicator (shows "Auto-saved" + timestamp)
+**1. Navbar**
+- See Navbar section below (landing variant)
+
+**2. Hero Section**
+- Full-viewport-height section (`min-h-[90vh]`)
+- 2-column grid on desktop (`lg:grid-cols-2`), single column on mobile
+- Left column (animated with stagger):
+  - Badge: "AI-Powered Resume Builder" (`hero.badge`) with Sparkles icon
+  - `<h1>` with gradient text on highlighted portion: `hero.title` + `hero.titleHighlight`
+  - Description paragraph: `hero.description`
+  - Two CTAs:
+    - Primary: "Get Started Free" → links to `/dashboard`
+    - Secondary (outline): "Watch Demo" → links to `/demo`
+  - Social proof: "No credit card required" + "3,000+ resumes created" (`hero.social1`, `hero.social2`) with green checkmarks
+
+**3. Features Section** (`id="features"`)
+- Centered heading: `features.title`
+- 4-column responsive grid (`sm:grid-cols-2 lg:grid-cols-4`)
+- Feature cards (glass-card, hover lift with shadow-card-hover):
+  - ATS Analysis (Target icon): `features.ats`, `features.atsDesc`
+  - AI Enhancement (Sparkles icon): `features.ai`, `features.aiDesc`
+  - Job Matching (Users icon): `features.match`, `features.matchDesc`
+  - Export Options (Download icon): `features.export`, `features.exportDesc`
+- Each card: gradient-bg icon container + title + description
+
+**4. Why Choose CYRA Section**
+- Centered heading: `why.title`
+- Description: `why.description`
+- 2-column grid of 6 benefit points (`why.1` through `why.6`)
+- Each point: glass-card row with green CheckCircle icon + bold text
+- CTA button below: "Get Started Free" → `/dashboard`
+
+**5. CTA Banner Section**
+- Rounded-3xl gradient-bg banner
+- Title: `cta.title`
+- Description: `cta.description`
+- Button (secondary/navy): `cta.button` → `/dashboard`
+
+**6. Footer**
+- 4-column grid (`md:grid-cols-4`)
+- Column 1: CYRA logo (gradient-text) + `footer.description`
+- Column 2: Product links (Resume Builder, ATS Analysis, Job Matcher) → actual routes
+- Column 3: Company links (About, Blog, Careers) → `#` anchors
+- Column 4: Legal links (Privacy, Terms) → `#` anchors
+- Copyright line: `© {year} CYRA. {footer.rights}`
+
+---
+
+### 6.2 Dashboard (`/dashboard`)
+**File:** `src/pages/Dashboard.tsx`
+**Auth:** Protected (via `AuthRoute`)
+**Data:** Fetches from `GET /api/resumes/` via `useQuery`
+
+#### Layout
+Container: `max-w-[1400px] py-12 md:py-20`
+
+#### States
+
+**Loading State:**
+- Skeleton cards in a responsive grid (3 placeholder cards)
+- Grid: `sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4`
+
+**Error State:**
+- Red error card: "Failed to load resumes"
+
+**Empty State:**
+- FileText icon (large, muted)
+- `dashboard.empty` message
+- `dashboard.emptyDesc` description
+- "Create Your First Resume" button → `/dashboard/resume-builder`
+
+**Loaded State (Resume Cards):**
+- Animated grid with Framer Motion stagger (stagger: 0.1s, spring animation)
+- Grid: `sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4`
+
+#### Resume Card Anatomy (`glass-card`, hover shadow-card-hover)
+- **Icon:** FileText in `bg-primary/10` rounded square
+- **Title:**
+  - Default: `resume.name` displayed in CardTitle
+  - Hover to reveal: small pencil Edit icon appears next to title
+  - Click edit icon → inline rename mode (Input field + Check/X buttons)
+  - Rename via Enter key or Check button; cancel with Escape or X button
+  - Rename calls `PATCH /api/resumes/{id}/` with `{ name }`, invalidates cache
+- **Subtitle:** Extracted from `resume.content` JSON (`parsed.experiences[0].title || parsed.personal.name || 'No title set'`)
+- **Delete Button:** Trash2 icon top-right corner, calls `DELETE /api/resumes/{id}/delete/`
+- **Metadata rows:**
+  - Created date: `Calendar` icon + `new Date(resume.created_at).toLocaleDateString()`
+  - ATS Analyzed date (if `resume.ats_analysis_date` exists): date + Score badge
+  - Job Matched date (if `resume.job_match_date` exists): date + Match badge
+- **Action Button:** "Edit" (outline) → `/dashboard/resume-builder/${resume.id}`
+
+#### Header Area
+- Title: `dashboard.title` (h1, 4xl font-extrabold)
+- Subtitle: `dashboard.subtitle`
+- "Create New Resume" button (primary with Plus icon) → `/dashboard/resume-builder`
+
+---
+
+### 6.3 Resume Builder (`/dashboard/resume-builder`, `/dashboard/resume-builder/:id`)
+**File:** `src/pages/ResumeBuilder.tsx` (37KB — largest page)
+**Props:** `isDemo?: boolean`
+**Auth:** Protected (demo routes are public)
+
+#### Layout
+Two-column split:
+- **Left (editor):** Scrollable collapsible sections
+- **Right (live preview):** A4-sized preview with zoom controls
+
+On mobile: stacked (editor above preview)
+
+#### Header
+- Title: "Resume Builder"
+- Auto-save status indicator
 - Buttons: "Save Draft", "Export PDF"
 
-**Left Panel - Resume Editor:**
-
-Collapsible sections organized by resume category:
+#### Editor Sections (Collapsible)
+Each section has a clickable header with a chevron icon that rotates when expanded.
 
 1. **Personal Information**
-   - Fields: Full Name, Email, Phone, Location, LinkedIn URL, Website
+   - Full Name, Email, Phone, Location, LinkedIn URL, Website URL
    - AI suggestion button (lightbulb icon)
 
 2. **Professional Summary**
-   - Field: Summary textarea
+   - Textarea for summary text
    - AI suggestion button
 
-3. **Work Experience**
-   - Repeatable entries with fields:
-     - Job Title, Company, Start Date, End Date
-     - "Currently Working" checkbox (hides end date when checked)
-     - Job Description (textarea)
+3. **Work Experience** (repeatable)
+   - Fields: Job Title, Company, Start Date, End Date
+   - "Currently Working" checkbox → hides End Date when checked
+   - Job Description textarea
    - "Add Experience" button
-   - Remove button for each entry
+   - Remove button per entry
    - AI suggestion button
 
-4. **Education**
-   - Repeatable entries with fields:
-     - Degree, School/University, Graduation Date
-     - GPA (optional), Location
+4. **Education** (repeatable)
+   - Fields: Degree, School/University, Graduation Date, GPA (optional), Location
    - "Add Education" button
-   - Remove button for each entry
+   - Remove button per entry
    - AI suggestion button
 
 5. **Skills**
-   - Text input field for skill name
-   - "Add" button to add skill to list
-   - Skills display as removable badges with "X" button
-   - Skills stored as array
+   - Text input + "Add" button
+   - Skills displayed as removable badges with × button
    - AI suggestion button
 
-6. **Certifications**
-   - Repeatable entries with fields:
-     - Certification Name, Issuing Organization
-     - Issue Date, Credential ID
-   - "Add Certification" button
-   - Remove button for each entry
+6. **Certifications** (repeatable)
+   - Fields: Certification Name, Issuing Organization, Issue Date, Credential ID
+   - "Add Certification" button + Remove per entry
    - AI suggestion button
 
-7. **Projects**
-   - Repeatable entries with fields:
-     - Project Name, Project Description
-     - Technologies Used, Project Link
-     - Start Date, End Date
-   - "Add Project" button
-   - Remove button for each entry
+7. **Projects** (repeatable)
+   - Fields: Project Name, Description, Technologies Used, Project Link, Start Date, End Date
+   - "Add Project" button + Remove per entry
    - AI suggestion button
 
-**Right Panel - Live Preview:**
-- Title: "Live Preview"
-- Zoom controls: "Zoom Out" (-), percentage display, "Zoom In" (+)
-- A4-sized resume page preview
-- Real-time rendering of all editor content
-- Professional formatting with proper spacing
+#### Live Preview (Right Panel)
+- Header: "Live Preview"
+- Zoom controls: `−` / `%` display / `+`
+- `id="resume-preview-container"` — targeted by print CSS and html2pdf export
+- Renders all resume data in real-time as user types
 
-**Interactions:**
-- Click section header to expand/collapse
-- Chevron icon rotates to show state
-- "Add" buttons create new entry fields
-- Live preview updates as user types (no save required for preview)
-- "Save Draft" persists data
-- "Export PDF" downloads resume
+#### Data Flow
+- When `id` param present in URL: loads existing resume via `GET /api/resumes/:id/`
+- Auto-saves periodically
+- "Save Draft": calls `PUT /api/resumes/:id/` or `POST /api/resumes/create/`
+- "Export PDF": uses `html2pdf.js` targeting `#resume-preview-container`
 
 ---
 
-### 4. ATS Analysis (`/app/dashboard/analysis/page.tsx`)
+### 6.4 ATS Analysis (`/dashboard/analysis`)
+**File:** `src/pages/Analysis.tsx`
+**Props:** `isDemo?: boolean`
+**Auth:** Protected
 
-**Purpose:** Analyze resume compatibility with Applicant Tracking Systems.
-
-**Two-State UI:**
+#### Two-State UI
 
 **Before Analysis:**
 - **Upload Resume Card:**
   - Title: "Upload Resume"
   - Tabs: "Upload PDF" | "Paste Text"
-  - Drag-and-drop area for PDF files
-  - File input button
-  - Character counter for text input
-
+  - Tab 1: Drag-and-drop area + file input
+  - Tab 2: Textarea with character counter
 - **How It Works Card:**
-  - 4 numbered steps with icons:
-    1. Content Parsing - Extract resume data
-    2. Keyword Analysis - Compare keywords
-    3. Scoring - Calculate compatibility
-    4. Recommendations - Generate suggestions
-
-- **Analyze Resume Button** (primary CTA, full width)
+  - 4 numbered steps with icons: Content Parsing → Keyword Analysis → Scoring → Recommendations
+- **"Analyze Resume" Button** (primary, full-width)
+- Calls `POST /api/ai/analyze/ats/` with FormData
 
 **After Analysis:**
 - **ATS Compatibility Score Card:**
-  - Large circular progress indicator (percentage)
-  - Compatibility level text (Excellent/Good/Fair/Poor)
+  - Large circular/ring progress indicator showing percentage
+  - Compatibility level label (Excellent/Good/Fair/Poor)
   - Brief description
-
-- **Detailed Breakdown Cards (2x2 grid):**
-  - Keyword Match: percentage + progress bar
-  - Formatting: percentage + progress bar
-  - Content Quality: percentage + progress bar
-  - Overall Score: summary with recommendation
-
-- **Strengths Found Card:**
-  - Icon: CheckCircle (green)
-  - Bulleted list of identified strengths
-  - Supporting explanations
-
-- **Issues Detected Card:**
-  - Icon: XCircle (red)
-  - Bulleted list of identified issues
-  - Severity indicators
-
+- **Detailed Breakdown (2×2 grid):**
+  - Keyword Match %
+  - Formatting %
+  - Content Quality %
+  - Overall Score + recommendation
+- **Strengths Found Card:** CheckCircle (green) + bulleted list
+- **Issues Detected Card:** XCircle (red) + bulleted list with severity indicators
 - **Improvement Suggestions Card:**
-  - Icon: AlertTriangle (orange)
-  - Numbered list of actionable suggestions
-  - Each suggestion includes:
-    - Priority badge (High/Medium/Low)
-    - Suggestion text
-    - Suggested text code block
-    - Copy button to clipboard
-
-- **Bottom Action Buttons:**
-  - "Analyze Another Resume" - Resets form
-  - "Improve with Builder" - Opens resume builder
-  - "Download Report" - Exports as PDF
+  - AlertTriangle (orange) icon
+  - Numbered suggestions with Priority badge (High/Medium/Low)
+  - Code block for suggested text
+  - Copy to clipboard button
+- **Action Buttons Row:**
+  - "Analyze Another Resume" → resets form
+  - "Improve with Builder" → `/dashboard/resume-builder`
+  - "Download Report" → exports PDF
 
 ---
 
-### 5. Job Matching (`/app/dashboard/job-matcher/page.tsx`)
+### 6.5 Job Matcher (`/dashboard/job-matcher`)
+**File:** `src/pages/JobMatcher.tsx`
+**Props:** `isDemo?: boolean`
+**Auth:** Protected
 
-**Purpose:** Match resume against specific job descriptions.
-
-**Two-State UI:**
+#### Two-State UI
 
 **Before Match:**
 - **Your Resume Card:**
-  - Title: "Your Resume"
   - Tabs: "Upload PDF" | "Paste Text"
-  - File input and textarea options
-
 - **Job Description Card:**
-  - Title: "Job Description"
-  - Large textarea for job description input
-
-- **Analyze Job Match Button** (primary CTA, full width)
+  - Large textarea for job description
+- **"Analyze Job Match" Button** (primary, full-width)
+- Calls `POST /api/ai/analyze/job-match/` with FormData
 
 **After Match:**
 - **Job Match Analysis Card:**
-  - Title: "Job Match Analysis"
-  - Large percentage display: "Overall Match Score"
+  - Large "Overall Match Score" percentage
   - Progress bar
-  - 3-metric grid showing:
-    - Matching Keywords: [count]
-    - Missing Keywords: [count]
-    - Recommendations: [count]
-
-- **Detailed Match Breakdown (3-column grid):**
-  - Skills Match: percentage + progress bar
-  - Experience Match: percentage + progress bar
-  - Keyword Match: percentage + progress bar
-
-- **Matching Keywords Card:**
-  - Icon: CheckCircle (green)
-  - Keywords displayed as colored badges
-  - Count of matching keywords
-
-- **Missing Keywords Card:**
-  - Icon: XCircle (red)
-  - Missing keywords displayed as badges
-  - Importance level indicators
-  - Count of missing keywords
-
+  - 3-metric summary: Matching Keywords count, Missing Keywords count, Recommendations count
+- **Detailed Breakdown (3-column grid):**
+  - Skills Match %, Experience Match %, Keyword Match %
+- **Matching Keywords Card:** CheckCircle + green badges
+- **Missing Keywords Card:** XCircle + badges with importance levels
 - **Skill Gap Analysis Card:**
-  - Title: "Skill Gap Analysis"
-  - Table/list showing:
-    - Skill name
-    - Current level (Your level)
-    - Required level (Job requirement)
-    - Visual comparison progress bars
-    - Gap indicator
-
-- **Recommended Actions Card:**
-  - Icon: TrendingUp (blue)
-  - Numbered list of specific recommendations
-  - Actionable steps for improvement
-  - Job-specific advice
-
-- **Bottom Action Buttons:**
-  - "Try Another Job" - Resets form
-  - "Optimize Resume for This Job" - Opens builder
-  - "Save Job Analysis" - Saves analysis
+  - Table: Skill name | Your Level | Job Requirement | Gap indicator + progress bars
+- **Recommended Actions Card:** TrendingUp (blue) + numbered actionable steps
+- **Action Buttons:**
+  - "Try Another Job" → resets
+  - "Optimize Resume for This Job" → `/dashboard/resume-builder`
+  - "Save Job Analysis"
 
 ---
 
-### 6. Profile Settings (`/app/dashboard/profile/page.tsx`)
+### 6.6 Profile Settings (`/dashboard/profile`)
+**File:** `src/pages/Profile.tsx`
+**Auth:** Protected
+**Data:** Fetches from `GET /api/user/profile/`
 
-**Purpose:** Manage user information, preferences, and account settings.
+#### Layout
+- Left column (2/3 desktop width): Personal Info, Job Preferences, AI Settings
+- Right column (1/3): Saved Resumes, Account Actions
+- Mobile: single column stacked
 
-**Layout:** 3-column (or stacked on mobile/tablet)
+#### Left Column
 
-**Left Column (2/3 width on desktop):**
+**1. Personal Information Card**
+- 2-column grid of labeled inputs: Full Name, Email, Phone, Location, LinkedIn URL, Portfolio URL
 
-1. **Personal Information Card:**
-   - Title: "Personal Information"
-   - 2-column grid of inputs:
-     - Full Name, Email
-     - Phone, Location
-     - LinkedIn Profile URL, Portfolio/Website URL
-   - Each field has associated label
+**2. Job Preferences Card**
+- Desired Job Title (text input)
+- Minimum Salary (number input)
+- Remote Work Only (Switch toggle)
+- Preferred Industries (Select dropdown)
+- Selected industries shown as removable badges
 
-2. **Job Preferences Card:**
-   - Title: "Job Preferences"
-   - Text input: Desired Job Title
-   - Number input: Minimum Salary
-   - Toggle switch: Remote Work Only
-   - Select/dropdown: Preferred Industries
-   - Selected industries display as removable badges
+**3. AI Enhancement Settings Card**
+- 3 toggle Switches separated by dividers:
+  - "Enhance Phrasing" — AI suggests better wording
+  - "Auto-Optimize Keywords" — auto-optimize for job matches
+  - "Suggest Improvements" — AI tips while building
 
-3. **AI Enhancement Settings Card:**
-   - Title: "AI Enhancement Settings"
-   - 3 toggle switches:
-     1. "Enhance Phrasing" - AI suggests better wording
-     2. "Auto-Optimize Keywords" - Auto-optimize for job matches
-     3. "Suggest Improvements" - Get AI tips while building
-   - Each separated by divider line
+#### Right Column
 
-**Right Column (1/3 width on desktop):**
+**1. Saved Resumes Card**
+- List of resumes: name + last modified date + ATS score badge + delete (Trash) icon
 
-1. **Saved Resumes Card:**
-   - Title: "Saved Resumes"
-   - List of saved resumes showing:
-     - Resume name (primary text)
-     - Last modified date/time (secondary text)
-     - ATS score badge (colored)
-     - Delete button (trash icon) for each resume
+**2. Account Actions Card**
+- "Export All Data" button (outline)
+- "Change Password" button (outline) → opens modal, calls `POST /api/auth/password-change/`
+- "Delete Account" button (destructive/red) → confirmation dialog, calls `DELETE /api/auth/user/`
 
-2. **Account Actions Card:**
-   - Title: "Account Actions"
-   - Buttons:
-     - "Export All Data" - Downloads all user data
-     - "Change Password" - Opens password change modal
-     - "Delete Account" - Opens confirmation dialog (red/destructive style)
-
-**Bottom Section:**
-- Full-width "Save Changes" button (primary CTA)
-- Persists all profile changes
-
-**Interactions:**
-- Form fields are editable
-- Switches toggle instantly
-- Badges can be removed
-- Delete buttons remove items
-- Save button persists all changes
-- Success/error feedback after save
+#### Footer
+- Full-width "Save Changes" button (primary)
+- Calls `PATCH /api/user/profile/` on submit
+- Shows success/error toast
 
 ---
 
-### 7. Demo Page (`/app/demo/page.tsx`)
+### 6.7 Login (`/login`)
+**File:** `src/pages/Login.tsx`
+**Auth:** Public
 
-**Purpose:** Showcase CYRA with mock data without backend integration.
+#### UI
+- Centered card (`max-w-md`)
+- Title: `auth.loginTitle`
+- Description: `auth.loginDesc`
+- Fields:
+  - Email (with Mail icon, `pl-9`)
+  - Password (with Lock icon, `pl-9`)
+  - "Forgot password?" link → `/forgot-password` (right-aligned under password)
+- Submit button: `auth.signinBtn` with Loader2 spinner while loading
+- Footer link: "No account? Register here" → `/register`
 
-**Sections:**
-- **Welcome Header:** Title, description, CTA button
-- **Quick Stats Cards (3-column grid, responsive):**
-  - Total Resumes Created
-  - Average ATS Score
-  - Number of Optimized Resumes
-
-- **Feature Showcase (2-column layout):**
-  - Highlighted CYRA features with descriptions
-  - Icons and visual indicators
-
-- **Mock Resume Cards (3-column grid, responsive):**
-  - Resume 1: Ahmed's Resume (92% ATS score, Optimized)
-  - Resume 2: Sarah's Resume (78% ATS score, Good)
-  - Resume 3: John's Resume (85% ATS score, Needs Work)
-  - Click-to-expand to see strengths and analytics
-  - Edit, Download, View buttons
+#### Logic
+- On success: saves `response.token` to `localStorage('token')`, redirects to `from` location (or `/dashboard`)
+- On error: shows error toast from API response
 
 ---
 
-## Components
+### 6.8 Register (`/register`)
+**File:** `src/pages/Register.tsx`
+**Auth:** Public
 
-### Navbar Component (`components/navbar.tsx`)
+#### UI
+- Centered card (`max-w-md`)
+- Fields: Email, Password (min 8 chars), Confirm Password (min 8 chars)
+- Submit button with Loader2 spinner
+- Client-side validation: passwords must match (else toast error)
+- Footer link: "Already have an account? Sign In" → `/login`
 
-**Features:**
-- Sticky positioning at top (z-50)
-- Logo (clickable, links to dashboard or home)
-- Navigation links with active state highlighting
-- User profile dropdown menu
-- Language toggle button (no theme toggle - light mode only)
-- Mobile hamburger menu that collapses navigation
-- RTL support with proper spacing for Arabic
-
-**Navigation Links:**
-- Dashboard (home icon)
-- Resume Builder (plus icon)
-- ATS Analysis (target icon)
-- Job Matching (users icon)
-
-**User Dropdown Menu:**
-- Profile link
-- Settings link
-- Logout button
-
-**Responsive:**
-- Desktop: Full nav links visible, user menu dropdown
-- Mobile: Hamburger menu with dropdown navigation
+#### Logic
+- Calls `POST /api/auth/register/` with `{ email, password }`
+- On success: saves token, redirects to `/dashboard`
 
 ---
 
-### Language Toggle (`components/language-toggle.tsx`)
-
-**Functionality:**
-- Simple button to switch between English (EN) and Arabic (AR)
-- Updates entire application language instantly
-- Persists language preference
-- Updates document direction (LTR/RTL) automatically
+### 6.9 Forgot Password (`/forgot-password`)
+**File:** `src/pages/ForgotPassword.tsx`
+- Email input
+- Calls `POST /api/auth/password-reset/` with `{ email }`
+- Shows confirmation message after submission
 
 ---
 
-### UI Components (from Shadcn/ui)
-
-**Button**
-- Variants: primary (solid), secondary (outline), ghost, destructive
-- Sizes: sm, md (default), lg
-- Used for all interactive actions
-
-**Card**
-- Container for grouping related content
-- Sub-components: CardHeader, CardTitle, CardDescription, CardContent, CardFooter
-- Used for all major content sections
-
-**Input**
-- Text, email, number, date, URL input fields
-- Used throughout forms
-
-**Textarea**
-- Multi-line text input
-- Used for summaries, descriptions, job descriptions
-
-**Label**
-- Form field labels with accessibility
-- Associated with inputs via htmlFor
-
-**Badge**
-- Small tags/labels for status, skills, priorities
-- Variants: colored (success, warning, error, info)
-- Closeable variant with X button
-
-**Progress**
-- Progress bars showing percentage values (0-100%)
-- Used for ATS scores, skill matching
-
-**Collapsible**
-- Expandable/collapsible sections
-- Smooth slide animation
-- Used in resume builder for section organization
-
-**Tabs**
-- Tab-based navigation
-- Used for upload/paste text selection
-
-**Avatar**
-- User profile images
-- Fallback to initials
-
-**Dropdown Menu**
-- Menu for navigation and actions
-- Used for user profile menu
-
-**Select**
-- Dropdown selection input
-- Used for industry selection, categories
-
-**Switch**
-- Toggle switch for boolean options
-- Used for preferences (remote work, AI settings)
+### 6.10 Reset Password (`/reset-password/:uid/:token`)
+**File:** `src/pages/ResetPassword.tsx`
+- New password + confirm password inputs
+- Reads `uid` and `token` from URL params
+- Calls `POST /api/auth/password-reset/confirm/` with `{ uid, token, password }`
 
 ---
 
-## State Management
+### 6.11 Verify Email (`/verify-email/:uid/:token`)
+**File:** `src/pages/VerifyEmail.tsx`
+- Auto-calls `POST /api/auth/email-verify/confirm/` with `{ uid, token }` on mount
+- Shows success or failure state
 
-### Language Context (`lib/language-context.tsx`)
+---
 
-**Purpose:** Manage language state across the entire application.
+### 6.12 Demo Page (`/demo`)
+**File:** `src/pages/Demo.tsx`
+- Public, no auth
+- Shows an overview hub with mock stats
+- Links to `/demo/resume-builder`, `/demo/analysis`, `/demo/job-matcher`
+- These routes render the full tool components with `isDemo={true}` to suppress API calls
 
-**Context Provides:**
-- `language`: Current language ('en' or 'ar')
-- `setLanguage(lang)`: Function to change language
-- `t(key)`: Translation function
-- `direction`: Document direction ('ltr' or 'rtl')
+---
 
-**Translation Structure:**
-```javascript
-{
-  "en": {
-    "nav.dashboard": "Dashboard",
-    "nav.builder": "Resume Builder",
-    ...
-  },
-  "ar": {
-    "nav.dashboard": "لوحة التحكم",
-    "nav.builder": "مُنشئ السيرة الذاتية",
-    ...
+### 6.13 Features Page (`/features`)
+**File:** `src/pages/Features.tsx`
+- Public marketing page
+- Deep-dives into capabilities: AI processing, ATS insights, parsing technology
+
+---
+
+### 6.14 Not Found (`*`)
+**File:** `src/pages/NotFound.tsx`
+- 404 error page with navigation back to home
+
+---
+
+## 7. Layouts
+
+### DashboardLayout (`src/layouts/DashboardLayout.tsx`)
+```tsx
+<div className="min-h-screen bg-background">
+  <Navbar variant="dashboard" />
+  <main>
+    <Outlet />
+  </main>
+</div>
+```
+- Wraps all `/dashboard/*` routes
+- Renders the dashboard-variant Navbar at top
+- Child pages render inside `<Outlet />`
+
+---
+
+## 8. Components
+
+### 8.1 Navbar (`src/components/Navbar.tsx`)
+
+**Props:** `variant?: 'landing' | 'dashboard'` (default: `'landing'`)
+
+#### Landing Variant
+Rendered on public pages. Applied class: `sticky top-0 z-50 glass-panel`
+- Height: `h-16`
+- Left: CYRA logo (gradient-text) → links to `/`
+- Center/Right (desktop `md:flex`):
+  - Features link → `/features`
+  - Demo link → `/demo`
+  - `LanguageToggle`
+  - "Sign In" button → `/login`
+- Mobile: hamburger (Menu/X icon) reveals dropdown menu with same links
+
+#### Dashboard Variant
+Rendered inside `DashboardLayout`. Applied class: `sticky top-0 z-50 glass-panel`
+- Height: `h-14`
+- Left: CYRA logo → `/dashboard` + nav links (desktop only)
+- Nav links (with active state highlighting: `bg-primary/10 font-medium text-primary`):
+  - Dashboard (Home icon) → `/dashboard`
+  - Resume Builder (PlusCircle icon) → `/dashboard/resume-builder`
+  - ATS Analysis (Target icon) → `/dashboard/analysis`
+  - Job Matching (Users icon) → `/dashboard/job-matcher`
+- Right: `LanguageToggle` + User dropdown menu:
+  - Settings (Settings icon) → `/dashboard/profile`
+  - Logout (LogOut icon) → clears `localStorage('token')`, navigates to `/login`
+- Mobile: hamburger menu with same nav links
+
+#### Active State Detection
+```ts
+const isActive = (path: string) => location.pathname === path;
+```
+
+#### Logout Logic
+```ts
+const handleLogout = () => {
+  localStorage.removeItem('token');
+  navigate('/login');
+};
+```
+
+---
+
+### 8.2 AuthRoute (`src/components/AuthRoute.tsx`)
+```tsx
+export function AuthRoute({ children }: { children: ReactNode }) {
+  const token = localStorage.getItem('token');
+  const location = useLocation();
+  if (!token) {
+    return <Navigate to="/login" state={{ from: location }} replace />;
   }
+  return <>{children}</>;
+}
+```
+- Checks `localStorage` for `token`
+- Redirects unauthenticated users to `/login` preserving the original `from` location
+
+---
+
+### 8.3 PageTransition (`src/components/PageTransition.tsx`)
+- Wraps each route in Framer Motion animation (opacity/Y fade)
+- Used with `AnimatePresence mode="wait"` in `App.tsx`
+
+---
+
+### 8.4 LanguageToggle (`src/components/LanguageToggle.tsx`)
+- Simple button toggling between `en` and `ar`
+- Calls `setLanguage()` from `useLanguage()` context
+- Persists to `localStorage`
+- Updates `document.dir` (LTR/RTL)
+
+---
+
+### 8.5 Shadcn/UI Components (`src/components/ui/`)
+Configured via `components.json`. Style: New York. All Radix UI primitives.
+
+| Component | Used For |
+|---|---|
+| `Button` | All actions (variants: default, outline, ghost, destructive, secondary) |
+| `Card`, `CardHeader`, `CardTitle`, `CardDescription`, `CardContent`, `CardFooter` | All content containers |
+| `Input` | All text/email/number/URL fields |
+| `Textarea` | Multi-line text fields |
+| `Label` | Form field labels |
+| `Badge` | Status chips, skill tags, score labels |
+| `Progress` | ATS/match score progress bars |
+| `Collapsible` | Resume builder section toggles |
+| `Tabs` | Upload/Paste text selection |
+| `Avatar` | User profile images |
+| `DropdownMenu` | User profile dropdown in Navbar |
+| `Select` | Industry selection in Profile |
+| `Switch` | Boolean preference toggles in Profile |
+| `Skeleton` | Loading placeholders in Dashboard |
+| `Toaster` (shadcn) | Toaster provider in App root |
+| `Sonner` | Toast notifications (primary system) |
+| `Tooltip` | Tooltip provider in App root |
+
+---
+
+## 9. State Management & Data Fetching
+
+### React Query (`@tanstack/react-query`)
+`QueryClientProvider` wraps the entire app in `App.tsx`.
+
+**Dashboard — Resume List:**
+```ts
+useQuery({ queryKey: ['resumes'], queryFn: resumeApi.getAll })
+```
+
+**Dashboard — Delete Resume:**
+```ts
+useMutation({ mutationFn: resumeApi.delete, onSuccess: () => queryClient.invalidateQueries(['resumes']) })
+```
+
+**Dashboard — Rename Resume:**
+```ts
+useMutation({ mutationFn: ({ id, name }) => resumeApi.update(id, { name }), onSuccess: () => queryClient.invalidateQueries(['resumes']) })
+```
+
+**Resume Builder — Load Existing:**
+```ts
+useQuery({ queryKey: ['resume', id], queryFn: () => resumeApi.getById(id), enabled: !!id })
+```
+
+### Local Component State (`useState`)
+- Form data in all forms and the resume builder
+- UI state: editing mode, zoom level, mobile menu open, tabs selection
+- Two-state UI toggle in Analysis and JobMatcher (before/after result views)
+
+### Language Context (`src/lib/language-context.tsx`)
+```ts
+const { t, language, setLanguage, direction } = useLanguage();
+```
+- `t(key: string)` — returns translated string for current language
+- `language` — `'en'` | `'ar'`
+- `setLanguage(lang)` — updates language and persists to `localStorage`
+- `direction` — `'ltr'` | `'rtl'` (applied as `document.dir`)
+- Context provider: `<LanguageProvider>` wraps entire app
+
+---
+
+## 10. TypeScript Types
+
+### `src/types/resume.ts`
+```ts
+interface PersonalInfo {
+  name: string;
+  email: string;
+  phone: string;
+  location: string;
+  linkedin: string;
+  website: string;
+}
+
+interface Experience {
+  title: string;
+  company: string;
+  startDate: string;
+  endDate: string;
+  current: boolean;      // If true, currently working here
+  description: string;
+}
+
+interface Education {
+  school: string;
+  degree: string;
+  field?: string;
+  gradDate: string;
+  gpa: string;
+}
+
+interface ResumeData {
+  personal: PersonalInfo;
+  summary: string;
+  experiences: Experience[];
+  educations: Education[];
+  skills: string[];
+}
+
+interface Resume {
+  id: number | string;
+  name: string;
+  content: string;           // JSON.stringify(ResumeData) — stored as string
+  created_at: string;
+  updated_at?: string;
+  ats_analysis_date?: string;
+  ats_score?: number;
+  job_match_date?: string;
+  job_match_score?: number;
 }
 ```
 
-**Usage:**
-```javascript
-const { t } = useLanguage();
-<h1>{t("nav.dashboard")}</h1>
+> **Important:** `Resume.content` is a JSON string. Use `JSON.parse(resume.content)` to get the `ResumeData` object.
+
+---
+
+## 11. API Integration
+
+### Base URL
+```ts
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000/api';
 ```
 
-**Persistence:**
-- Language preference saved to localStorage
-- Applies to all pages and components
+### Auth Header
+All requests automatically include:
+```
+Authorization: Token <token>
+```
+Token is read from `localStorage.getItem('token')`.
+
+### 401 Handler
+The response interceptor catches 401 responses, removes the token from localStorage, and logs an error.
+
+### API Modules (`src/lib/api-client.ts`)
+
+#### `authApi`
+| Method | Endpoint | Notes |
+|---|---|---|
+| `register(data)` | `POST /auth/register/` | Returns `{ token }` |
+| `login(credentials)` | `POST /auth/login/` | Returns `{ token }` |
+| `logout()` | `POST /auth/logout/` | |
+| `deleteAccount()` | `DELETE /auth/user/` | |
+| `changePassword(data)` | `POST /auth/password-change/` | |
+| `requestPasswordReset(data)` | `POST /auth/password-reset/` | |
+| `resetPasswordConfirm(data)` | `POST /auth/password-reset/confirm/` | |
+| `verifyEmail(data)` | `POST /auth/email-verify/confirm/` | |
+
+#### `resumeApi`
+| Method | Endpoint | Notes |
+|---|---|---|
+| `getAll()` | `GET /resumes/` | Returns array or `{ resumes, results }` |
+| `getById(id)` | `GET /resumes/{id}/` | |
+| `create(data)` | `POST /resumes/create/` | |
+| `update(id, data)` | `PUT /resumes/{id}/` | Used for rename too |
+| `delete(id)` | `DELETE /resumes/{id}/delete/` | |
+| `exportPdf(id)` | `GET /resumes/{id}/export/` | `responseType: 'blob'` |
+
+#### `analysisApi`
+| Method | Endpoint | Content-Type |
+|---|---|---|
+| `analyzeAts(formData)` | `POST /ai/analyze/ats/` | `multipart/form-data` |
+| `analyzeJobMatch(formData)` | `POST /ai/analyze/job-match/` | `multipart/form-data` |
+
+#### `aiApi`
+| Method | Endpoint | Notes |
+|---|---|---|
+| `generateResume(data)` | `POST /ai/generate-resume/` | |
+| `enhanceContent(data)` | `POST /ai/enhance-content/` | `{ section_type, content, resume_id? }` |
+| `parseResume(data)` | `POST /ai/parse-resume/` | `{ raw_text }` → structured fields |
+| `getCourseRecommendations(data)` | `POST /ai/course-recommendations/` | `{ field, limit? }` |
+
+#### `profileApi`
+| Method | Endpoint | Notes |
+|---|---|---|
+| `get()` | `GET /user/profile/` | |
+| `update(data)` | `PATCH /user/profile/` | Partial update |
 
 ---
 
-### Local Component State
+## 12. Internationalization (i18n)
 
-**Resume Builder:**
-- `resumeData`: All form inputs (personal info, experience, education, skills, etc.)
-- `zoom`: Preview zoom level
-- Updates in real-time for live preview
+**File:** `src/lib/language-context.tsx`
 
-**Dashboard:**
-- Mock data for demo mode with sample resumes
-- No external state library needed for simple UI state
+### Usage
+```tsx
+const { t, language, setLanguage } = useLanguage();
+// t('nav.dashboard') → "Dashboard" (EN) | "لوحة التحكم" (AR)
+```
 
----
+### Translation Keys (sample)
 
-## User Interactions
+| Key | EN | AR |
+|---|---|---|
+| `nav.dashboard` | Dashboard | لوحة التحكم |
+| `nav.builder` | Resume Builder | مُنشئ السيرة الذاتية |
+| `nav.analysis` | ATS Analysis | تحليل ATS |
+| `nav.matcher` | Job Matching | مطابقة الوظائف |
+| `nav.signin` | Sign In | تسجيل الدخول |
+| `nav.settings` | Settings | الإعدادات |
+| `nav.logout` | Logout | تسجيل الخروج |
+| `auth.loginTitle` | Welcome back | مرحبًا بعودتك |
+| `dashboard.title` | Resume Dashboard | لوحة السير الذاتية |
+| `dashboard.create` | Create New Resume | إنشاء سيرة ذاتية جديدة |
+| `hero.badge` | AI-Powered Resume Builder | ... |
+| `hero.cta` | Get Started Free | ابدأ مجانًا |
 
-### Navigation Flow
-
-1. **Landing Page → Dashboard:**
-   - Click "Get Started Free" button
-   - Redirects to /dashboard (or auth if needed)
-
-2. **Dashboard → Resume Builder:**
-   - Click "Create New Resume" button
-   - Or click "Edit" on existing resume card
-   - Opens /dashboard/resume-builder
-
-3. **Dashboard → ATS Analysis:**
-   - Click link or navigate to /dashboard/analysis
-   - Upload resume or paste text
-   - View detailed analysis results
-
-4. **Dashboard → Job Matching:**
-   - Navigate to /dashboard/job-matcher
-   - Input resume and job description
-   - View match analysis and recommendations
-
-5. **Dashboard → Profile:**
-   - Click profile dropdown → Settings
-   - Or navigate to /dashboard/profile
-   - Edit personal info, preferences, AI settings
-
-### Resume Builder Interactions
-
-1. **Add Content:**
-   - Type in text fields
-   - Click "Add" buttons for repeatable items
-   - Live preview updates automatically
-
-2. **Remove Items:**
-   - Click "X" button on skill badges
-   - Click "Remove" button on experience/education entries
-
-3. **Save Progress:**
-   - Auto-save indicator shows status
-   - Click "Save Draft" to manually save
-   - Click "Export PDF" to download
-
-### Analysis Interactions
-
-1. **Upload Resume:**
-   - Drag and drop PDF file
-   - Or select file from browser
-   - Or paste resume text in textarea
-
-2. **View Results:**
-   - See overall score with circular indicator
-   - View detailed breakdown cards
-   - Read suggestions with copy buttons
-   - Click "Copy" to copy suggested text
-
-3. **Take Action:**
-   - Click "Improve with Builder" to edit resume
-   - Click "Download Report" to export analysis
-   - Click "Analyze Another" to start over
+### RTL Support
+- When language is `ar`, `document.dir = 'rtl'`
+- Body uses Noto Kufi Arabic font
+- All layout utilities should consider RTL (Tailwind's `rtl:` variant may be used)
 
 ---
 
-## Features
+## 13. Authentication Flow
 
-### Resume Creation
-- Multi-section form with collapsible sections
-- Repeatable entries for experience, education, certifications, projects
-- Dynamic skill addition/removal
-- Real-time live preview
-- Auto-save status tracking
-- PDF export functionality
-- Drag-and-drop form organization (ready for implementation)
+### Token Storage
+- JWT/DRF Token stored in `localStorage` under key `token`
+- Format: `Authorization: Token <value>` (Django Rest Framework style)
+- Token persists across browser sessions
 
-### ATS Analysis
-- Resume file upload (PDF support)
-- Text paste option
-- Comprehensive ATS scoring (0-100%)
-- Multi-dimensional scoring:
-  - Keyword Match
-  - Formatting Quality
-  - Content Quality
-- Issue identification with severity
-- Actionable improvement suggestions
-- Copy-paste ready suggestions
+### Protected Routes
+- `AuthRoute` component checks for token on every render
+- If no token: redirect to `/login` with `state.from` = current location
+- After login: redirected back to original `from` location
 
-### Job Matching
-- Resume + Job Description input
-- Overall match percentage
-- Component-based scoring:
-  - Skills Match
-  - Experience Match
-  - Keyword Match
-- Skill gap analysis with proficiency levels
-- Missing keyword identification
-- Tailored recommendations
+### Session Flow
+```
+Register
+  └─> POST /auth/register/ ─> Save token ─> /dashboard
 
-### Dashboard Management
-- View all created resumes
-- Resume cards with ATS scores
-- Status badges (Optimized, Good, Needs Work)
-- Quick actions (Edit, Download, View)
-- Empty state guidance for new users
-- Responsive grid layout
+Login
+  └─> POST /auth/login/ ─> Save token ─> from || /dashboard
 
-### Profile Management
-- Personal information editing
-- Job preference configuration
-- AI enhancement settings (toggles)
-- Saved resume management
-- Account actions (export, password change, delete)
-- Data persistence
+Logout (Navbar dropdown)
+  └─> localStorage.removeItem('token') ─> /login
 
-### Internationalization
-- Full English and Arabic support
-- RTL layout for Arabic
-- Automatic document direction switching
-- All UI text translatable
-- Language toggle button in navbar
-- Persistent language preference
+Auth Page Load
+  └─> AuthRoute checks token
+      ├── Token present → render page
+      └── No token → redirect /login
+```
 
 ---
 
-## API Integration
+## 14. Environment & Setup
 
-### Expected Backend Endpoints
+### Environment Variables
+| Variable | Default | Description |
+|---|---|---|
+| `VITE_API_URL` | `http://localhost:8000/api` | Backend API base URL |
 
-**Authentication:**
-- POST `/api/auth/register`
-- POST `/api/auth/login`
-- POST `/api/auth/logout`
+Create a `.env.local` file in the `frontend/` directory:
+```
+VITE_API_URL=http://localhost:8000/api
+```
 
-**Resume Management:**
-- GET `/api/resumes` - List user's resumes
-- POST `/api/resumes` - Create new resume
-- GET `/api/resumes/{id}` - Get specific resume
-- PUT `/api/resumes/{id}` - Update resume
-- DELETE `/api/resumes/{id}` - Delete resume
-- GET `/api/resumes/{id}/export` - Export as PDF
+### Running Locally
+```bash
+cd frontend
+npm install
+npm run dev        # Starts Vite dev server (usually http://localhost:5173)
+```
 
-**Analysis:**
-- POST `/api/analyze/ats` - Analyze resume for ATS
-- POST `/api/analyze/job-match` - Match resume vs job
+### Building
+```bash
+npm run build      # Production build
+npm run preview    # Preview production build
+```
 
-**User Profile:**
-- GET `/api/user/profile` - Get user information
-- PUT `/api/user/profile` - Update user information
+### Testing
+```bash
+npm run test       # Run all tests (vitest)
+npm run test:watch # Watch mode
+```
 
-### API Client (`lib/api-client.ts`)
-
-Provides utility functions for all API calls with:
-- Automatic authentication header injection
-- Error handling and logging
-- Request/response transformation
-- Token management
-
----
-
-## Key Technologies & Patterns
-
-### TypeScript
-- Full type safety across all components
-- Interfaces for data structures
-- Proper typing for props and state
-
-### Tailwind CSS
-- Mobile-first responsive design
-- Utility-first approach
-- Custom spacing and sizing
-- Consistent color system
-
-### React Hooks
-- `useState` for component state
-- `useContext` for language context
-- `useEffect` for side effects
-- `useCallback` for memoization
-
-### Accessibility
-- Semantic HTML (main, header, section, nav)
-- ARIA labels on interactive elements
-- Screen-reader friendly text
-- Keyboard navigation support
-- Proper color contrast
-
-### Performance
-- Lazy component rendering
-- Optimized image loading
-- Efficient form updates
-- Real-time preview without lag
+### Docker
+The frontend has a `Dockerfile` and `.dockerignore`. It is part of the project's `docker-compose.yml`.
 
 ---
 
-## Installation & Setup
+## Appendix: Key Implementation Notes for Redesign
 
-1. Clone repository
-2. Install dependencies: `npm install`
-3. Create `.env.local` with API endpoint
-4. Run development server: `npm run dev`
-5. Visit `http://localhost:3000`
+These notes are critical for correctly applying the Stitch design without breaking existing logic:
 
----
+1. **Keep `isDemo` prop** on `ResumeBuilder`, `Analysis`, and `JobMatcher` — it suppresses API calls in demo routes.
 
-## File Size & Performance
+2. **Keep `AuthRoute`** wrapping all `/dashboard/*` routes — routes must stay protected.
 
-- Lightweight components (no heavy dependencies)
-- Optimized bundle size
-- Fast page load times
-- Smooth interactions
-- Responsive performance across devices
+3. **Keep the `DashboardLayout`** shell with `<Navbar variant="dashboard" />` + `<Outlet />` — nested routing depends on it.
 
----
+4. **The `Resume.content` field is a JSON string** — always `JSON.parse()` before reading resume data fields.
 
-## Browser Support
+5. **The `Navbar` has two variants** (`landing` vs `dashboard`) — do not merge into one static component, they serve different contexts.
 
-- Chrome/Edge (latest)
-- Firefox (latest)
-- Safari (latest)
-- Mobile browsers (iOS Safari, Chrome Mobile)
+6. **React Query keys must stay consistent** — `['resumes']` is used across Dashboard mutations; changing it breaks cache invalidation.
 
----
+7. **The `#resume-preview-container` ID is required** — both the print CSS and `html2pdf.js` export target this ID on the live preview element.
 
-## Future Enhancements
+8. **Sonner (`<Sonner />`) is the toast system** — `toast.success()` and `toast.error()` from `sonner` package. The shadcn `<Toaster />` is also mounted but Sonner is primary.
 
-- Real-time collaboration
-- Advanced drag-and-drop section reordering
-- AI-powered content suggestions
-- Multiple resume templates
-- Export to Word/Google Docs
-- Advanced analytics dashboard
-- Integration with LinkedIn
-- Bulk resume operations
-- Advanced search filters
+9. **Font stacks are order-sensitive** — English pages use Plus Jakarta Sans; RTL Arabic pages use Noto Kufi Arabic → Plus Jakarta Sans fallback.
 
----
-
-This documentation covers all frontend functionality, user interactions, and technical implementation details for the CYRA application.
+10. **Color system is token-based** — all colors reference CSS custom properties (e.g., `hsl(var(--primary))`) not raw hex/rgb values. New design must use or extend these tokens.

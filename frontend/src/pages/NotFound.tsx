@@ -1,6 +1,8 @@
 import { useLocation, Link } from "react-router-dom";
 import { useEffect } from "react";
 import { useLanguage } from "@/lib/language-context";
+import { Navbar } from "@/components/Navbar";
+import { Button } from "@/components/ui/button";
 
 const NotFound = () => {
   const location = useLocation();
@@ -11,14 +13,21 @@ const NotFound = () => {
   }, [location.pathname]);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-muted">
-      <div className="text-center">
-        <h1 className="mb-4 text-4xl font-bold">{t('notfound.title')}</h1>
-        <p className="mb-4 text-xl text-muted-foreground">{t('notfound.subtitle')}{"​‌​​​​​‌​‌‌​‌​​​​‌‌​‌‌​‌​‌‌​​‌​‌​‌‌​​‌​​​​‌​​​​​​‌​​​‌​‌​‌‌​‌‌​​​‌‌‌​​‌‌​‌‌​​​​‌​‌‌‌‌​​‌​‌‌​​‌​‌​‌‌​​‌​​​​‌​​​​​​​‌​‌​​​​‌​​​‌‌‌​‌‌​‌​​‌​‌‌‌​‌​​​‌‌​‌​​​​‌‌‌​‌​‌​‌‌​​​‌​​​‌‌‌​‌​​​‌​​​​​​‌​​​​​‌​‌‌​‌‌‌​​‌‌‌​‌​​​‌‌‌​‌‌‌​‌‌​​​​‌​​‌​‌‌​‌​‌‌‌​​‌‌​‌‌​​‌​‌​‌‌​‌‌‌​​‌‌‌​​‌‌​‌‌​​‌​‌​‌‌​‌​​‌​​‌‌​​‌​​​‌‌​‌​‌​​‌‌​​‌‌​​‌​‌​​‌"}</p>
-        <Link to="/" className="text-primary underline hover:text-primary/90">
-          {t('notfound.back')}
-        </Link>
-      </div>
+    <div className="min-h-screen flex flex-col bg-background text-foreground">
+      <Navbar variant="landing" />
+      <main className="flex flex-1 items-center justify-center p-6">
+        <div className="text-center space-y-4">
+          <h1 className="font-display text-6xl font-extrabold tracking-tight text-foreground">
+            {t('notfound.title')}
+          </h1>
+          <p className="text-lg text-muted-foreground">{t('notfound.subtitle')}</p>
+          <div className="pt-2">
+            <Button asChild className="rounded-xl bg-primary text-primary-foreground hover:bg-primary/90">
+              <Link to="/">{t('notfound.back')}</Link>
+            </Button>
+          </div>
+        </div>
+      </main>
     </div>
   );
 };

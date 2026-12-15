@@ -32,7 +32,7 @@ interface AnalysisProps {
 }
 
 const Analysis = ({ isDemo = false }: AnalysisProps) => {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [analyzed, setAnalyzed] = useState(false);
   const [resumeFile, setResumeFile] = useState<File | null>(null);
   const [selectedResumeId, setSelectedResumeId] = useState<string>('');
@@ -142,32 +142,77 @@ const Analysis = ({ isDemo = false }: AnalysisProps) => {
 
   const handleAnalyze = () => {
     if (isDemo) {
-      setAnalysisResult({
-        score: 82,
-        level: 'Good',
-        breakdown: [
-          { label: 'Keyword Match', value: 78 },
-          { label: 'Formatting', value: 90 },
-          { label: 'Content Quality', value: 75 }
-        ],
-        strengths: [
-          'Strong action verbs used throughout',
-          'Clear section organization'
-        ],
-        issues: [
-          'Missing relevant keywords for target role'
-        ],
-        suggestions: [
-          { priority: 'High', text: 'Add industry-specific keywords', suggestion: 'Include keywords like "agile", "CI/CD", "microservices" in your experience section.' }
-        ],
-        predictedField: 'Web Development',
-        courses: [
-          { title: 'The Complete Full-Stack Web Development Bootcamp', url: 'https://www.udemy.com/course/the-complete-web-development-bootcamp/' },
-          { title: 'Advanced React and GraphQL', url: 'https://advancedreact.com/' }
-        ]
-      });
+      setAnalysisResult(
+        language === 'ar'
+          ? {
+              score: 82,
+              level: t('demo.statusGood'),
+              breakdown: [
+                { label: t('matcher.keywordMatch'), value: 78 },
+                { label: t('landing.preview.formatting'), value: 90 },
+                { label: t('landing.preview.impact'), value: 75 },
+              ],
+              strengths: [
+                'استخدام أفعال قيادية واضحة في وصف الخبرات',
+                'تنظيم منطقي وواضح لأقسام السيرة الذاتية',
+              ],
+              issues: ['نقص في بعض الكلمات المفتاحية للوظيفة المستهدفة'],
+              suggestions: [
+                {
+                  priority: 'High',
+                  text: 'إضافة كلمات مفتاحية متخصصة بالمجال',
+                  suggestion:
+                    'أضف مصطلحات مثل "Agile" و"CI/CD" و"Microservices" ضمن قسم الخبرة العملية.',
+                },
+              ],
+              predictedField: 'تطوير الويب',
+              courses: [
+                {
+                  title: 'The Complete Full-Stack Web Development Bootcamp',
+                  url: 'https://www.udemy.com/course/the-complete-web-development-bootcamp/',
+                },
+                {
+                  title: 'Advanced React and GraphQL',
+                  url: 'https://advancedreact.com/',
+                },
+              ],
+            }
+          : {
+              score: 82,
+              level: t('demo.statusGood'),
+              breakdown: [
+                { label: 'Keyword Match', value: 78 },
+                { label: 'Formatting', value: 90 },
+                { label: 'Content Quality', value: 75 },
+              ],
+              strengths: [
+                'Strong action verbs used throughout',
+                'Clear section organization',
+              ],
+              issues: ['Missing relevant keywords for target role'],
+              suggestions: [
+                {
+                  priority: 'High',
+                  text: 'Add industry-specific keywords',
+                  suggestion:
+                    'Include keywords like "agile", "CI/CD", "microservices" in your experience section.',
+                },
+              ],
+              predictedField: 'Web Development',
+              courses: [
+                {
+                  title: 'The Complete Full-Stack Web Development Bootcamp',
+                  url: 'https://www.udemy.com/course/the-complete-web-development-bootcamp/',
+                },
+                {
+                  title: 'Advanced React and GraphQL',
+                  url: 'https://advancedreact.com/',
+                },
+              ],
+            }
+      );
       setAnalyzed(true);
-      toast.success('Demo resume analyzed successfully!');
+      toast.success(t('analysis.title'));
       return;
     }
 
@@ -219,8 +264,8 @@ const Analysis = ({ isDemo = false }: AnalysisProps) => {
                   {(!resumeFile && !selectedResumeId) ? (
                     <>
                       <Upload className="mb-4 h-10 w-10 text-muted-foreground" />
-                      <p className="mb-2 text-base font-semibold">Drag & drop your resume PDF</p>
-                      <p className="text-sm text-muted-foreground">or click to browse your files</p>
+                      <p className="mb-2 text-base font-semibold">{t('analysis.dropzoneTitle')}</p>
+                      <p className="text-sm text-muted-foreground">{t('analysis.dropzoneSub')}</p>
                     </>
                   ) : (
                     <>
@@ -231,13 +276,13 @@ const Analysis = ({ isDemo = false }: AnalysisProps) => {
                       {resumeFile && (
                         <p className="text-sm text-muted-foreground">{(resumeFile.size / 1024 / 1024).toFixed(2)} MB</p>
                       )}
-                      <p className="mt-4 text-xs text-muted-foreground underline">Click to choose a different file</p>
+                      <p className="mt-4 text-xs text-muted-foreground underline">{t('analysis.chooseDifferent')}</p>
                     </>
                   )}
                 </div>
                 {!isDemo && resumes.length > 0 && (
                   <div className="mt-4">
-                    <p className="text-sm font-medium mb-2 text-center text-muted-foreground">— or —</p>
+                    <p className="text-sm font-medium mb-2 text-center text-muted-foreground">— {t('analysis.orDivider')} —</p>
                     <select
                       className="w-full flex h-10 items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
                       value={selectedResumeId}
@@ -246,7 +291,7 @@ const Analysis = ({ isDemo = false }: AnalysisProps) => {
                         setResumeFile(null);
                       }}
                     >
-                      <option value="">Select a saved resume</option>
+                      <option value="">{t('analysis.selectSaved')}</option>
                       {resumes.map((r: any) => (
                         <option key={r.id} value={r.id}>{r.name}</option>
                       ))}
@@ -262,16 +307,19 @@ const Analysis = ({ isDemo = false }: AnalysisProps) => {
               </CardHeader>
               <CardContent>
                 <div className="grid gap-4 sm:grid-cols-2">
-                  {['Content Parsing', 'Keyword Analysis', 'Scoring', 'Recommendations'].map((step, i) => (
+                  {[
+                    { title: t('analysis.step1'), desc: t('analysis.step1Desc') },
+                    { title: t('analysis.step2'), desc: t('analysis.step2Desc') },
+                    { title: t('analysis.step3'), desc: t('analysis.step3Desc') },
+                    { title: t('analysis.step4'), desc: t('analysis.step4Desc') },
+                  ].map((step, i) => (
                     <div key={i} className="flex items-start gap-3">
                       <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full gradient-bg text-xs font-bold text-primary-foreground">
                         {i + 1}
                       </div>
                       <div>
-                        <p className="text-sm font-medium">{step}</p>
-                        <p className="text-xs text-muted-foreground">
-                          {['Extract resume data', 'Compare keywords', 'Calculate compatibility', 'Generate suggestions'][i]}
-                        </p>
+                        <p className="text-sm font-medium">{step.title}</p>
+                        <p className="text-xs text-muted-foreground">{step.desc}</p>
                       </div>
                     </div>
                   ))}
@@ -286,8 +334,8 @@ const Analysis = ({ isDemo = false }: AnalysisProps) => {
               disabled={analyzeMutation.isPending}
             >
               {analyzeMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-              {analyzeMutation.isPending ? 'Analyzing...' : t('analysis.analyze')}
-              {!analyzeMutation.isPending && <ArrowRight className="h-4 w-4" />}
+              {analyzeMutation.isPending ? t('analysis.analyzing') : t('analysis.analyze')}
+              {!analyzeMutation.isPending && <ArrowRight className="h-4 w-4 rtl:-scale-x-100" />}
             </Button>
           </div>
         </div>
@@ -307,8 +355,8 @@ const Analysis = ({ isDemo = false }: AnalysisProps) => {
               <div className="mx-auto mb-4 flex h-28 w-28 items-center justify-center rounded-full border-4 border-primary">
                 <span className="text-3xl font-bold">{analysisResult?.score || 0}%</span>
               </div>
-              <p className="text-lg font-semibold">{analysisResult?.level || 'Good'}</p>
-              <p className="text-sm text-muted-foreground">Your resume has good ATS compatibility</p>
+              <p className="text-lg font-semibold">{analysisResult?.level || t('demo.statusGood')}</p>
+              <p className="text-sm text-muted-foreground">{t('analysis.compatSummary')}</p>
             </CardContent>
           </Card>
 
@@ -382,7 +430,7 @@ const Analysis = ({ isDemo = false }: AnalysisProps) => {
                   </div>
                   <div className="relative rounded-md bg-card p-3 font-mono text-xs text-muted-foreground">
                     {s.suggestion}
-                    <button className="absolute right-2 top-2 text-muted-foreground hover:text-foreground">
+                    <button className="absolute end-2 top-2 text-muted-foreground hover:text-foreground">
                       <Copy className="h-3.5 w-3.5" />
                     </button>
                   </div>
@@ -396,9 +444,13 @@ const Analysis = ({ isDemo = false }: AnalysisProps) => {
             <Card className="glass-card">
               <CardHeader className="pb-3">
                 <CardTitle className="flex items-center gap-2 text-base">
-                  <BookOpen className="h-5 w-5 text-purple-500" />
-                  Recommended Courses
-                  {analysisResult.predictedField && <span className="text-muted-foreground text-sm font-normal ml-1">for {analysisResult.predictedField}</span>}
+                  <BookOpen className="h-5 w-5 text-primary" />
+                  {t('analysis.coursesTitle')}
+                  {analysisResult.predictedField && (
+                    <span className="text-muted-foreground text-sm font-normal ms-1">
+                      {t('analysis.coursesFor')} {analysisResult.predictedField}
+                    </span>
+                  )}
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
@@ -406,7 +458,7 @@ const Analysis = ({ isDemo = false }: AnalysisProps) => {
                   <div key={i} className="flex flex-col sm:flex-row sm:items-center justify-between rounded-lg border border-border bg-muted/30 p-4 hover:bg-muted/50 transition-colors gap-3">
                     <span className="text-sm font-medium">{course.title}</span>
                     <Button variant="outline" size="sm" asChild className="shrink-0">
-                      <a href={course.url} target="_blank" rel="noopener noreferrer">View Course</a>
+                      <a href={course.url} target="_blank" rel="noopener noreferrer">{t('analysis.viewCourse')}</a>
                     </Button>
                   </div>
                 ))}

@@ -31,13 +31,13 @@ const item: any = {
 };
 
 // Helper function to safely extract the subtitle from raw JSON content
-const getResumeSubtitle = (contentStr?: string): string => {
-  if (!contentStr) return 'No title set';
+const getResumeSubtitle = (contentStr?: string, fallback: string = ''): string => {
+  if (!contentStr) return fallback;
   try {
     const parsed = JSON.parse(contentStr) as ResumeData;
-    return parsed?.experiences?.[0]?.title || parsed?.personal?.name || 'No title set';
+    return parsed?.experiences?.[0]?.title || parsed?.personal?.name || fallback;
   } catch (e) {
-    return 'No title set';
+    return fallback;
   }
 };
 
@@ -54,10 +54,10 @@ const Dashboard = () => {
     mutationFn: (id: string | number) => resumeApi.delete(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['resumes'] });
-      toast.success('Resume deleted successfully!');
+      toast.success(t('dashboard.deletedToast'));
     },
     onError: () => {
-      toast.error('Failed to delete resume.');
+      toast.error(t('dashboard.deleteErrorToast'));
     }
   });
 
@@ -69,10 +69,10 @@ const Dashboard = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['resumes'] });
       setEditingId(null);
-      toast.success('Resume renamed successfully!');
+      toast.success(t('dashboard.renamedToast'));
     },
     onError: () => {
-      toast.error('Failed to rename resume.');
+      toast.error(t('dashboard.renameErrorToast'));
     }
   });
 
@@ -124,7 +124,7 @@ const Dashboard = () => {
         </div>
       ) : error ? (
         <Card className="flex flex-col items-center justify-center py-16 text-destructive">
-          <p className="mb-2 font-medium">Failed to load resumes</p>
+          <p className="mb-2 font-medium">{t('dashboard.loadError')}</p>
         </Card>
       ) : resumes.length === 0 ? (
         <Card className="flex flex-col items-center justify-center py-16">
@@ -222,8 +222,8 @@ const Dashboard = () => {
                         )}
 
                         {editingId !== resume.id && (
-                          <p className="text-xs text-muted-foreground truncate" title={getResumeSubtitle(resume.content)}>
-                            {getResumeSubtitle(resume.content)}
+                          <p className="text-xs text-muted-foreground truncate" title={getResumeSubtitle(resume.content, t('dashboard.noTitle'))}>
+                            {getResumeSubtitle(resume.content, t('dashboard.noTitle'))}
                           </p>
                         )}
                       </div>
@@ -247,15 +247,15 @@ const Dashboard = () => {
                   <div className="flex flex-col gap-1 text-xs text-muted-foreground">
                     <div className="flex items-center gap-1">
                       <Calendar className="h-3 w-3" />
-                      Created: {new Date(resume.created_at).toLocaleDateString()}
+                      {t('dashboard.created')} {new Date(resume.created_at).toLocaleDateString()}
                     </div>
                     {resume.ats_analysis_date && (
                       <div className="flex items-center gap-1 text-primary">
                         <Calendar className="h-3 w-3" />
-                        ATS Analyzed: {new Date(resume.ats_analysis_date).toLocaleDateString()}
+                        {t('dashboard.atsAnalyzed')} {new Date(resume.ats_analysis_date).toLocaleDateString()}
                         {typeof resume.ats_score === 'number' && (
-                          <Badge variant="outline" className="ml-2 text-[10px] h-4 leading-none">
-                            Score: {resume.ats_score}%
+                          <Badge variant="outline" className="ms-2 text-[10px] h-4 leading-none">
+                            {t('dashboard.score')} {resume.ats_score}%
                           </Badge>
                         )}
                       </div>

@@ -68,7 +68,7 @@ interface JobMatcherProps {
 }
 
 const JobMatcher = ({ isDemo = false }: JobMatcherProps) => {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [matched, setMatched] = useState(false);
   const [resumeFile, setResumeFile] = useState<File | null>(null);
   const [selectedResumeId, setSelectedResumeId] = useState<string>('');
@@ -120,29 +120,64 @@ const JobMatcher = ({ isDemo = false }: JobMatcherProps) => {
 
   const handleMatch = () => {
     if (isDemo) {
-      setMatchResult({
-        match_score: 74,
-        match_breakdown: {
-          keywords: 68,
-          skills: 80,
-          experience: 72,
-          education: 100
-        },
-        keyword_analysis: {
-          matched_keywords: ['React', 'TypeScript', 'Node.js', 'PostgreSQL'],
-          missing_keywords: ['GraphQL', 'Docker', 'Kubernetes']
-        },
-        recommendations: [
-          { section: 'Skills', suggested: 'Add GraphQL experience or projects to your resume' },
-          { section: 'Experience', suggested: 'Consider getting an AWS Associate Certification to cover Docker/Kubernetes gaps' },
-          { section: 'Summary', suggested: 'Highlight your existing backend optimization work more prominently' }
-        ],
-        skillGap: [
-          { skill: 'GraphQL', yours: 20, required: 80 }
-        ]
-      });
+      setMatchResult(
+        language === 'ar'
+          ? {
+              match_score: 74,
+              match_breakdown: {
+                keywords: 68,
+                skills: 80,
+                experience: 72,
+                education: 100,
+              },
+              keyword_analysis: {
+                matched_keywords: ['React', 'TypeScript', 'Node.js', 'PostgreSQL'],
+                missing_keywords: ['GraphQL', 'Docker', 'Kubernetes'],
+              },
+              recommendations: [
+                {
+                  section: 'المهارات',
+                  suggested: 'أضف خبرتك أو مشاريعك في GraphQL ضمن قسم المهارات',
+                },
+                {
+                  section: 'الخبرة العملية',
+                  suggested: 'أبرز خبرتك في الحاويات وDocker لتقليص فجوة البنية التحتية',
+                },
+                {
+                  section: 'الملخص المهني',
+                  suggested: 'سلّط الضوء على نتائج تحسين أداء الخوادم في مشاريعك السابقة',
+                },
+              ],
+              skillGap: [{ skill: 'GraphQL', yours: 20, required: 80 }],
+            }
+          : {
+              match_score: 74,
+              match_breakdown: {
+                keywords: 68,
+                skills: 80,
+                experience: 72,
+                education: 100,
+              },
+              keyword_analysis: {
+                matched_keywords: ['React', 'TypeScript', 'Node.js', 'PostgreSQL'],
+                missing_keywords: ['GraphQL', 'Docker', 'Kubernetes'],
+              },
+              recommendations: [
+                { section: 'Skills', suggested: 'Add GraphQL experience or projects to your resume' },
+                {
+                  section: 'Experience',
+                  suggested: 'Consider getting an AWS Associate Certification to cover Docker/Kubernetes gaps',
+                },
+                {
+                  section: 'Summary',
+                  suggested: 'Highlight your existing backend optimization work more prominently',
+                },
+              ],
+              skillGap: [{ skill: 'GraphQL', yours: 20, required: 80 }],
+            }
+      );
       setMatched(true);
-      toast.success('Demo job match analysis complete!');
+      toast.success(t('matcher.title'));
       return;
     }
 
@@ -192,8 +227,8 @@ const JobMatcher = ({ isDemo = false }: JobMatcherProps) => {
                   {(!resumeFile && !selectedResumeId) ? (
                     <>
                       <Upload className="mb-4 h-10 w-10 text-muted-foreground" />
-                      <p className="mb-2 text-base font-semibold">Drag & drop your resume PDF</p>
-                      <p className="text-sm text-muted-foreground">or click to browse your files</p>
+                      <p className="mb-2 text-base font-semibold">{t('analysis.dropzoneTitle')}</p>
+                      <p className="text-sm text-muted-foreground">{t('analysis.dropzoneSub')}</p>
                     </>
                   ) : (
                     <>
@@ -204,13 +239,13 @@ const JobMatcher = ({ isDemo = false }: JobMatcherProps) => {
                       {resumeFile && (
                         <p className="text-sm text-muted-foreground">{(resumeFile.size / 1024 / 1024).toFixed(2)} MB</p>
                       )}
-                      <p className="mt-4 text-xs text-muted-foreground underline">Click to choose a different file</p>
+                      <p className="mt-4 text-xs text-muted-foreground underline">{t('analysis.chooseDifferent')}</p>
                     </>
                   )}
                 </div>
                 {!isDemo && resumes.length > 0 && (
                   <div className="mt-4">
-                    <p className="text-sm font-medium mb-2 text-center text-muted-foreground">— or —</p>
+                    <p className="text-sm font-medium mb-2 text-center text-muted-foreground">— {t('analysis.orDivider')} —</p>
                     <select
                       className="w-full flex h-10 items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
                       value={selectedResumeId}
@@ -219,7 +254,7 @@ const JobMatcher = ({ isDemo = false }: JobMatcherProps) => {
                         setResumeFile(null);
                       }}
                     >
-                      <option value="">Select a saved resume</option>
+                      <option value="">{t('analysis.selectSaved')}</option>
                       {resumes.map((r: any) => (
                         <option key={r.id} value={r.id}>{r.name}</option>
                       ))}
@@ -234,7 +269,7 @@ const JobMatcher = ({ isDemo = false }: JobMatcherProps) => {
                 <CardTitle className="text-base">{t('matcher.jobDesc')}</CardTitle>
               </CardHeader>
               <CardContent>
-                <Textarea placeholder="Paste the job description here..." rows={8} value={jobDesc} onChange={(e) => setJobDesc(e.target.value)} />
+                <Textarea placeholder={t('matcher.pastePlaceholder')} rows={8} value={jobDesc} onChange={(e) => setJobDesc(e.target.value)} />
               </CardContent>
             </Card>
 
@@ -245,8 +280,8 @@ const JobMatcher = ({ isDemo = false }: JobMatcherProps) => {
               disabled={matchMutation.isPending}
             >
               {matchMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-              {matchMutation.isPending ? 'Analyzing...' : t('matcher.analyze')}
-              {!matchMutation.isPending && <ArrowRight className="h-4 w-4" />}
+              {matchMutation.isPending ? t('analysis.analyzing') : t('matcher.analyze')}
+              {!matchMutation.isPending && <ArrowRight className="h-4 w-4 rtl:-scale-x-100" />}
             </Button>
           </div>
         </div>
@@ -278,7 +313,7 @@ const JobMatcher = ({ isDemo = false }: JobMatcherProps) => {
                   </div>
                   <div>
                     <p className="text-2xl font-bold text-warning">{ensureArray(matchResult?.recommendations, []).length}</p>
-                    <p className="text-xs text-muted-foreground">Recommendations</p>
+                    <p className="text-xs text-muted-foreground">{t('matcher.recommendationsCount')}</p>
                   </div>
                 </div>
               </CardContent>
@@ -286,10 +321,10 @@ const JobMatcher = ({ isDemo = false }: JobMatcherProps) => {
 
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {[
-                { label: 'Skills Match', value: matchResult?.match_breakdown?.skills || 0 },
-                { label: 'Experience Match', value: matchResult?.match_breakdown?.experience || 0 },
-                { label: 'Keyword Match', value: matchResult?.match_breakdown?.keywords || 0 },
-                { label: 'Education Match', value: matchResult?.match_breakdown?.education || 0 },
+                { label: t('matcher.skillsMatch'), value: matchResult?.match_breakdown?.skills || 0 },
+                { label: t('matcher.experienceMatch'), value: matchResult?.match_breakdown?.experience || 0 },
+                { label: t('matcher.keywordMatch'), value: matchResult?.match_breakdown?.keywords || 0 },
+                { label: t('matcher.educationMatch'), value: matchResult?.match_breakdown?.education || 0 },
               ].map((item) => (
                 <Card key={item.label} className="glass-card hover:shadow-card-hover transition-all">
                   <CardContent className="p-4">
@@ -350,8 +385,8 @@ const JobMatcher = ({ isDemo = false }: JobMatcherProps) => {
                       </span>
                     </div>
                     <div className="relative h-2 rounded-full bg-muted">
-                      <div className="absolute inset-y-0 left-0 rounded-full bg-primary/30" style={{ width: `${item.required}%` }} />
-                      <div className="absolute inset-y-0 left-0 rounded-full gradient-bg" style={{ width: `${item.yours}%` }} />
+                      <div className="absolute inset-y-0 start-0 rounded-full bg-primary/30" style={{ width: `${item.required}%` }} />
+                      <div className="absolute inset-y-0 start-0 rounded-full gradient-bg" style={{ width: `${item.yours}%` }} />
                     </div>
                   </div>
                 ))}

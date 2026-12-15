@@ -15,8 +15,9 @@ export default {
     },
     extend: {
       fontFamily: {
-        sans: ['"Plus Jakarta Sans"', 'Inter', 'sans-serif'],
-        arabic: ['Noto Kufi Arabic', '"Plus Jakarta Sans"', 'Inter', 'sans-serif'],
+        sans: ['"IBM Plex Sans"', '"IBM Plex Sans Arabic"', 'sans-serif'],
+        display: ['"Bricolage Grotesque Variable"', '"Cairo Variable"', 'sans-serif'],
+        arabic: ['"IBM Plex Sans Arabic"', '"Cairo Variable"', 'sans-serif'],
       },
       colors: {
         border: "hsl(var(--border))",
