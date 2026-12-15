@@ -165,7 +165,9 @@ class RequestPasswordResetView(APIView):
                 
                 frontend_url = getattr(settings, 'FRONTEND_URL', 'http://localhost:5173').rstrip('/')
                 reset_link = f"{frontend_url}/reset-password/{uid}/{token}/"
-                
+
+                # Fail with a clear message when SMTP is not configured.
+                settings.require_email_settings()
                 send_mail(
                     "Password Reset Request",
                     f"Reset your password using this link: {reset_link}",
@@ -228,7 +230,9 @@ class RequestEmailVerificationView(APIView):
         
         frontend_url = getattr(settings, 'FRONTEND_URL', 'http://localhost:5173').rstrip('/')
         verify_link = f"{frontend_url}/verify-email/{uid}/{token}/"
-        
+
+        # Fail with a clear message when SMTP is not configured.
+        settings.require_email_settings()
         send_mail(
             "Verify your email",
             f"Please verify your email using this link: {verify_link}",

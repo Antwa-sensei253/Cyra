@@ -13,3 +13,5 @@ requests==2.31.0
 nltk==3.8.1
 pdfminer.six
 Pillow
+gunicorn==27.0.1
+whitenoise==6.12.0

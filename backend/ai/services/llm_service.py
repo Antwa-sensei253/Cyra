@@ -3,11 +3,17 @@ import requests
 import json
 import os
 from django.conf import settings
+from django.core.exceptions import ImproperlyConfigured
 import re
 
 class LLMService:
     """Base service for Groq LLM API interactions"""
     def __init__(self):
+        if not settings.GROQ_API_KEY:
+            raise ImproperlyConfigured(
+                "GROQ_API_KEY is not set. The AI endpoints need it; set it in the "
+                "environment (or the Space's secrets) and restart the app."
+            )
         self.api_key = settings.GROQ_API_KEY
         self.api_url = settings.GROQ_API_ENDPOINT
         self.model = settings.GROQ_MODEL_NAME
